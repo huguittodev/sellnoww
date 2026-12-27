@@ -1,11 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { BrowserWindow, app, net, protocol, session } from 'electron';
+import { BrowserWindow, app, net, protocol, session, shell } from 'electron';
 import type { StorageRecoveryNotice } from '@shared/types';
 import { registerIpcHandlers } from './ipc/registerHandlers';
 import { WallapopBlockedProvider } from './marketplace/wallapopBlockedProvider';
 import { isTrustedNavigationUrl, resolveSafeManagedPath } from './security';
+import { BackupService } from './services/backupService';
 import { BatchExecutionService } from './services/batchExecutionService';
 import { HistoryService } from './services/historyService';
 import { ListingService } from './services/listingService';
@@ -21,7 +22,7 @@ declare const MAIN_WINDOW_VITE_NAME: string;
 
 function resolveAppVersion(): string {
   if (app.isPackaged) {
-    return app.getVersion() || '0.1.1';
+    return app.getVersion() || '0.1.2';
   }
   try {
     const pkgPath = path.resolve(__dirname, '../../package.json');
@@ -34,7 +35,7 @@ function resolveAppVersion(): string {
   } catch {
     // Fallback below
   }
-  return app.getVersion() || '0.1.1';
+  return app.getVersion() || '0.1.2';
 }
 
 const APP_VERSION = resolveAppVersion();
@@ -129,10 +130,10 @@ function createWindow(devOrigin: string | null, logger: LocalLogger): BrowserWin
   }
 
   const win = new BrowserWindow({
-    width: 540,
-    height: 640,
-    minWidth: 460,
-    minHeight: 540,
+    width: 580,
+    height: 700,
+    minWidth: 480,
+    minHeight: 580,
     show: false,
     backgroundColor: '#101110',
     title: 'Sellnoww',
@@ -201,6 +202,14 @@ app.whenReady().then(async () => {
   const settingsService = new SettingsService(paths.settingsFile, logger, onRecovery);
   const listingService = new ListingService(paths.listingsFile, photoService, logger, onRecovery);
   const historyService = new HistoryService(paths.historyFile, logger, onRecovery);
+  const backupService = new BackupService({
+    appVersion: APP_VERSION,
+    settingsService,
+    listingService,
+    historyService,
+    photoService,
+    logger,
+  });
   const wallapopProvider = new WallapopBlockedProvider();
   const republicationEngine = new RepublicationEngine({
     filePath: paths.republicationsFile,
@@ -224,9 +233,22 @@ app.whenReady().then(async () => {
     paths,
     wallapopProvider,
     batchExecutionService,
+    listingService,
+    photoService,
+    historyService,
     logger,
+    onRecovery,
     interruptedRecoveryCount: recoveredRuns,
+    openExternalUrl: async (url) => {
+      if (!app.isPackaged && process.env.SELLNOWW_TEST_SKIP_EXTERNAL_OPEN === '1') {
+        logger.info('shell', `Apertura externa omitida en entorno de pruebas: ${url}`);
+        return;
+      }
+      await shell.openExternal(url);
+    },
   });
+
+  await workflowService.initialize();
 
   workflowService.onStateChange((snapshot) => {
     if (mainWindow && !mainWindow.isDestroyed()) {
@@ -282,8 +304,10 @@ app.whenReady().then(async () => {
     isPackaged: app.isPackaged,
     paths,
     listingService,
+    photoService,
     historyService,
     settingsService,
+    backupService,
     republicationEngine,
     workflowService,
     logger,

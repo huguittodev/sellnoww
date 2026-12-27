@@ -1,0 +1,81 @@
+================================================================================
+SELLNOWW DESKTOP — PHASE 1.7.2: HANDOFF REPORT
+Native Windows Acceptance & Stable Git Checkpoint (v0.1.2)
+================================================================================
+Date:                2026-12-27
+Repository:          huguittodev/sellnoww
+Branch:              feat/desktop-mvp
+Base HEAD:           64b9de6bdb844c7189daa4c070cabbdc6eb283f7
+Application version: 0.1.2 (unchanged)
+
+--------------------------------------------------------------------------------
+1. FOUNDER-CONFIRMED NATIVE WINDOWS ACCEPTANCE (MANUAL — 10/10 PASS)
+--------------------------------------------------------------------------------
+Note: Recorded as founder-confirmed manual acceptance testing on native Windows,
+NOT as independently executed automated tests. Automated Wallapop republication
+is NOT validated and remains blocked.
+
+ 1. Application launches correctly and displays v0.1.2 — PASS
+ 2. Login button opens Wallapop — PASS
+ 3. Local listing preparation works — PASS
+ 4. Photograph import and reordering work — PASS
+ 5. Clipboard actions work — PASS
+ 6. Assisted republication workflow works — PASS
+ 7. Execution cancellation works — PASS
+ 8. Data persists after application restart — PASS
+ 9. Interrupted execution recovery works — PASS
+10. No unexpected errors observed — PASS
+
+Final founder acceptance: 10/10 PASS
+
+--------------------------------------------------------------------------------
+2. REGRESSION VALIDATION RESULTS (ALL PASS)
+--------------------------------------------------------------------------------
+- `pnpm typecheck`: PASS (`tsc --noEmit`)
+- `pnpm lint`: PASS (`eslint src forge.config.ts`)
+- `pnpm test`: PASS (6 test files / 34 tests)
+- `pnpm build`: PASS (renderer `389.14 kB`, main `323.03 kB`, preload `2.62 kB`)
+- `pnpm test:automation`: PASS (9 blocks / 18 real Chromium scenarios; 5/5 batch
+  in `2,718 ms`, `106 ms` startup, `211.96 MiB` peak RSS; passed on clean rerun
+  after one transient 12s WSL Chromium launch timeout on initial attempt)
+- `env -u ELECTRON_RUN_AS_NODE xvfb-run -a pnpm test:e2e`: PASS (6/6 real
+  Electron E2E tests in 10.4s)
+
+--------------------------------------------------------------------------------
+3. VERIFIED WINDOWS PORTABLE ARTIFACT CHECKSUMS (UNMODIFIED)
+--------------------------------------------------------------------------------
+- v0.1.2 (`desktop/out/make/zip/win32/x64/Sellnoww-win32-x64-0.1.2.zip`):
+  Expected SHA-256: dd49fdf8386876e07f4d737daee20130cf200537a595c42d4e2f6f2adc6b5e9a
+  Actual SHA-256:   dd49fdf8386876e07f4d737daee20130cf200537a595c42d4e2f6f2adc6b5e9a
+  Status:           MATCH (preserved without rebuilding)
+
+- v0.1.1 (`desktop/out/make/zip/win32/x64/Sellnoww-win32-x64-0.1.1.zip`):
+  Expected SHA-256: 00f2bf9fc59d29fcb7bafa98a55ca7419277ab5c26ca235daf470b887397d27c
+  Actual SHA-256:   00f2bf9fc59d29fcb7bafa98a55ca7419277ab5c26ca235daf470b887397d27c
+  Status:           MATCH (preserved without rebuilding)
+
+--------------------------------------------------------------------------------
+4. REMAINING LIMITATIONS
+--------------------------------------------------------------------------------
+- Automated Wallapop republication for free accounts remains BLOCKED (no
+  authorized API/OAuth integration or written browser-automation permission).
+- Production builds operate strictly in honest browser-assisted mode; results
+  reflect user confirmation rather than independent marketplace verification.
+- Windows portable ZIPs are currently unsigned (may trigger SmartScreen).
+- Final Squirrel installer (`Sellnoww-0.1.2-Setup.exe`) is PENDING (Phase 1.8
+  not started).
+
+--------------------------------------------------------------------------------
+5. FINAL READINESS VERDICTS
+--------------------------------------------------------------------------------
+- Assisted republication workflow: READY
+- Native Windows acceptance:       PASS
+- Git checkpoint:                  PENDING COMMIT/PUSH (appended post-push below)
+- Artifact integrity:              PASS
+- Automated Wallapop republication: BLOCKED
+- Final installer:                 PENDING
+
+--------------------------------------------------------------------------------
+6. POST-PUSH CHECKPOINT VERIFICATION
+--------------------------------------------------------------------------------
+(Appended after push — intentionally left uncommitted to avoid a second commit.)

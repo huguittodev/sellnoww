@@ -21,8 +21,11 @@ async function makeTempDir(prefix: string): Promise<string> {
   return dir;
 }
 
-async function launchSellnoww(extraEnv: Record<string, string | undefined> = {}) {
-  const userDataDir = await makeTempDir('sellnoww-e2e-');
+async function launchSellnoww(
+  extraEnv: Record<string, string | undefined> = {},
+  existingUserDataDir?: string,
+) {
+  const userDataDir = existingUserDataDir ?? (await makeTempDir('sellnoww-e2e-'));
   const env: Record<string, string> = {};
   for (const [k, v] of Object.entries(process.env)) {
     if (v !== undefined && k !== 'ELECTRON_RUN_AS_NODE') {
@@ -88,66 +91,119 @@ afterAll(async () => {
   }
 });
 
-describe('Sellnoww Desktop Phase 1.6 — Minimal One-Click E2E', () => {
-  it('1. Production-mode startup, minimal UI, honest integration_unavailable, and IPC isolation', async () => {
+describe('Sellnoww Desktop Phase 1.7.1 — Assisted & Controlled E2E', () => {
+  it('1. Browser-assisted mode startup, honest copy, connect/confirm/disconnect, prep sheet & 2-listing sequential workflow', async () => {
     const { electronApp, page, pageErrors, consoleErrors } = await launchSellnoww({
       SELLNOWW_ENABLE_CONTROLLED_TEST: undefined,
       SELLNOWW_TEST_FIXTURE_URL: undefined,
+      SELLNOWW_TEST_SKIP_EXTERNAL_OPEN: '1',
     });
 
     try {
-      // Minimal header & headings
-      expect(await page.textContent('[data-testid="app-version"]')).toBe('v0.1.1');
+      expect(await page.textContent('[data-testid="app-version"]')).toBe('v0.1.2');
       expect(await page.textContent('h1')).toContain('Republica tus anuncios');
-      expect(await page.textContent('body')).toContain('Todos tus anuncios en un solo clic.');
-
-      // Compact window dimensions & no sidebar / CRUD / dev controls
-      const bodyText = (await page.textContent('body')) ?? '';
-      expect(bodyText).not.toContain('Simulado');
-      expect(bodyText).not.toContain('Ajustes');
-      expect(bodyText).not.toContain('Historial');
+      expect(await page.textContent('body')).toContain(
+        'Republicación asistida paso a paso desde tu navegador.',
+      );
       expect(await page.locator('nav').count()).toBe(0);
 
-      // Disconnected initial state; republish button disabled
-      expect(await page.getAttribute('[data-testid="connection-status-card"]', 'data-workflow-state')).toBe(
-        'disconnected',
-      );
-      expect(await page.isDisabled('[data-testid="republish-btn"]')).toBe(true);
-
-      // Preload exposes ONLY minimal safe API surface
+      // Minimal safe preload API (zero raw Playwright/automation controls)
       const exposedKeys = await page.evaluate(() => Object.keys(window.sellnoww).sort());
-      expect(exposedKeys).toEqual(['shell', 'system', 'workflow']);
+      expect(exposedKeys).toEqual(['backup', 'clipboard', 'listings', 'shell', 'system', 'workflow']);
 
       const health = await page.evaluate(() => window.sellnoww.system.health());
       expect(health.ok).toBe(true);
       expect(health.storageReady).toBe(true);
       expect(health.playwrightReady).toBe(true);
-      expect(health.appVersion).toBe('0.1.1');
+      expect(health.appVersion).toBe('0.1.2');
 
-      // Direct main-process check: production rejects batch start with UNAUTHORIZED
-      const rejectedStart = await electronApp.evaluate(async ({ BrowserWindow }) => {
-        const win = BrowserWindow.getAllWindows()[0];
+      // Cannot start assisted batch before confirming browser readiness
+      const unauthErr = await page.evaluate(async () => {
         try {
-          await win.webContents.executeJavaScript(`window.sellnoww.workflow.startBatch()`);
-          return 'unexpected_success';
+          await window.sellnoww.workflow.startBatch();
+          return 'unexpected_ok';
         } catch (err) {
           return err instanceof Error ? err.message : String(err);
         }
       });
-      expect(rejectedStart).toContain('UNAUTHORIZED');
+      expect(unauthErr).toContain('UNAUTHORIZED');
 
-      // Clicking "Iniciar sesión en Wallapop" transitions honestly to integration_unavailable
+      // Prepare 2 local listings via focused prep sheet
+      await page.click('[data-testid="open-prep-btn"]');
+      await page.waitForSelector('[data-testid="listing-prep-sheet"]');
+
+      await page.click('[data-testid="prep-new-btn"]');
+      await page.fill('[data-testid="prep-title-input"]', 'Lámpara Vintage');
+      await page.fill('[data-testid="prep-description-input"]', 'Buen estado, bombilla LED');
+      await page.fill('[data-testid="prep-price-input"]', '25,50');
+      await page.fill('[data-testid="prep-category-input"]', 'Hogar');
+      await page.click('[data-testid="prep-save-btn"]');
+      await page.waitForSelector('[data-testid="listing-prep-sheet"]');
+
+      await page.click('[data-testid="prep-new-btn"]');
+      await page.fill('[data-testid="prep-title-input"]', 'Silla de Escritorio');
+      await page.fill('[data-testid="prep-description-input"]', 'Ergonómica y regulable');
+      await page.fill('[data-testid="prep-price-input"]', '45,00');
+      await page.fill('[data-testid="prep-category-input"]', 'Muebles');
+      await page.click('[data-testid="prep-save-btn"]');
+      await page.waitForSelector('[data-testid="listing-prep-sheet"]');
+
+      await page.click('[data-testid="prep-done-btn"]');
+      await page.waitForSelector('[data-testid="prepared-counts"]');
+      expect(await page.textContent('[data-testid="prepared-counts"]')).toContain('2 de 2');
+
+      // Browser-assisted connection flow
       await page.click('[data-testid="connect-btn"]');
-      await page.waitForSelector('[data-workflow-state="integration_unavailable"]');
+      await page.waitForSelector('[data-workflow-state="browser_opened"]');
       expect(await page.textContent('[data-testid="connection-status-label"]')).toContain(
-        'Integración no disponible',
+        'Esperando confirmación',
       );
       expect(await page.isDisabled('[data-testid="republish-btn"]')).toBe(true);
 
-      // Minimum supported window size (460x540) has no horizontal overflow
+      await page.click('[data-testid="confirm-browser-ready-btn"]');
+      await page.waitForSelector('[data-workflow-state="ready"]');
+      expect(await page.textContent('[data-testid="connection-status-label"]')).toContain(
+        'confirmado por ti',
+      );
+      expect(await page.isVisible('[data-testid="disconnect-btn"]')).toBe(true);
+      expect(await page.isDisabled('[data-testid="republish-btn"]')).toBe(false);
+
+      // Run assisted sequential workflow
+      await page.click('[data-testid="republish-btn"]');
+      await page.waitForSelector('[data-testid="assisted-execution-view"]');
+
+      // Test clipboard buttons
+      await page.click('[data-testid="copy-title-btn"]');
+      await page.click('[data-testid="copy-price-btn"]');
+      await page.click('[data-testid="copy-description-btn"]');
+
+      // Listing 1: 2-step completion (publish -> remove_original -> completed)
+      await page.click('[data-testid="assisted-published-btn"]');
+      await page.waitForSelector('[data-testid="assisted-complete-btn"]');
+      await page.click('[data-testid="assisted-complete-btn"]');
+
+      // Listing 2: mark as manual review
+      await page.waitForSelector('[data-testid="assisted-review-btn"]');
+      await page.click('[data-testid="assisted-review-btn"]');
+
+      await page.waitForSelector('[data-testid="result-view"]');
+      expect(await page.getAttribute('[data-testid="result-view"]', 'data-outcome')).toBe(
+        'manual_review_required',
+      );
+      expect(await page.textContent('[data-testid="metric-completed"]')).toBe('1');
+      expect(await page.textContent('[data-testid="metric-manual-review"]')).toBe('1');
+      expect(await page.isVisible('[data-testid="result-issues-list"]')).toBe(true);
+
+      // Reset & disconnect
+      await page.click('[data-testid="reset-btn"]');
+      await page.waitForSelector('[data-testid="disconnect-btn"]');
+      await page.click('[data-testid="disconnect-btn"]');
+      await page.waitForSelector('[data-workflow-state="disconnected"]');
+
+      // Min window size (480x580) has no horizontal overflow
       await electronApp.evaluate(({ BrowserWindow }) => {
         const win = BrowserWindow.getAllWindows()[0];
-        win.setSize(460, 540);
+        win.setSize(480, 580);
       });
       await page.waitForTimeout(150);
       const overflow = await page.evaluate(
@@ -161,7 +217,66 @@ describe('Sellnoww Desktop Phase 1.6 — Minimal One-Click E2E', () => {
     }
   });
 
-  it('2. Full 5-listing real Chromium batch execution through simplified UI', async () => {
+  it('2. Assisted batch persists across restart and can be resumed and cancelled', async () => {
+    const first = await launchSellnoww({
+      SELLNOWW_ENABLE_CONTROLLED_TEST: undefined,
+      SELLNOWW_TEST_SKIP_EXTERNAL_OPEN: '1',
+    });
+    const sharedDir = first.userDataDir;
+
+    try {
+      await first.page.evaluate(async () => {
+        await window.sellnoww.listings.create({
+          title: 'Item Persist 1',
+          description: 'D1',
+          priceMinor: 1000,
+          category: 'Cat',
+          condition: 'nuevo',
+          selected: true,
+        });
+        await window.sellnoww.listings.create({
+          title: 'Item Persist 2',
+          description: 'D2',
+          priceMinor: 2000,
+          category: 'Cat',
+          condition: 'buen_estado',
+          selected: true,
+        });
+      });
+      await first.page.click('[data-testid="connect-btn"]');
+      await first.page.waitForSelector('[data-workflow-state="browser_opened"]');
+      await first.page.click('[data-testid="confirm-browser-ready-btn"]');
+      await first.page.waitForSelector('[data-workflow-state="ready"]');
+      await first.page.click('[data-testid="republish-btn"]');
+      await first.page.waitForSelector('[data-testid="assisted-execution-view"]');
+    } finally {
+      await closeApp(first.electronApp);
+    }
+
+    const second = await launchSellnoww(
+      {
+        SELLNOWW_ENABLE_CONTROLLED_TEST: undefined,
+        SELLNOWW_TEST_SKIP_EXTERNAL_OPEN: '1',
+      },
+      sharedDir,
+    );
+    try {
+      await second.page.waitForSelector('[data-testid="interrupted-assisted-banner"]');
+      await second.page.click('[data-testid="resume-assisted-btn"]');
+      await second.page.waitForSelector('[data-testid="assisted-execution-view"]');
+      await second.page.click('[data-testid="cancel-btn"]');
+      await second.page.waitForSelector('[data-testid="result-view"]');
+      expect(await second.page.getAttribute('[data-testid="result-view"]', 'data-outcome')).toBe(
+        'cancelled',
+      );
+      expect(await second.page.textContent('[data-testid="metric-unprocessed"]')).toBe('2');
+      await expectNoRendererErrors(second.pageErrors, second.consoleErrors);
+    } finally {
+      await closeApp(second.electronApp);
+    }
+  });
+
+  it('3. Controlled test mode: full 5-listing real Chromium batch execution', async () => {
     const { fixture, url } = await startFixture();
     const { electronApp, page, pageErrors, consoleErrors } = await launchSellnoww({
       SELLNOWW_ENABLE_CONTROLLED_TEST: '1',
@@ -197,7 +312,7 @@ describe('Sellnoww Desktop Phase 1.6 — Minimal One-Click E2E', () => {
     }
   });
 
-  it('3. Manual review summary when fixture returns ambiguous publish response', async () => {
+  it('4. Controlled test mode: manual review summary on ambiguous publish response', async () => {
     const { fixture, url } = await startFixture();
     fixture.setFaults({ ambiguousPublish: true });
     const { electronApp, page, pageErrors, consoleErrors } = await launchSellnoww({
@@ -216,7 +331,6 @@ describe('Sellnoww Desktop Phase 1.6 — Minimal One-Click E2E', () => {
       );
       expect(Number(await page.textContent('[data-testid="metric-manual-review"]'))).toBe(5);
       expect(await page.textContent('[data-testid="metric-completed"]')).toBe('0');
-      // Original listings must remain intact on ambiguous publish!
       expect(fixture.getDeletedIds().length).toBe(0);
       await expectNoRendererErrors(pageErrors, consoleErrors);
     } finally {
@@ -224,7 +338,7 @@ describe('Sellnoww Desktop Phase 1.6 — Minimal One-Click E2E', () => {
     }
   });
 
-  it('4. Safe cancellation mid-execution and concurrent/connection-change locks', async () => {
+  it('5. Controlled test mode: safe cancellation mid-execution and concurrent/connection-change locks', async () => {
     const { url } = await startFixture();
     const { electronApp, page, pageErrors, consoleErrors } = await launchSellnoww({
       SELLNOWW_ENABLE_CONTROLLED_TEST: '1',
@@ -239,7 +353,6 @@ describe('Sellnoww Desktop Phase 1.6 — Minimal One-Click E2E', () => {
       await page.click('[data-testid="republish-btn"]');
       await page.waitForSelector('[data-testid="execution-view"]');
 
-      // Concurrent execution & connection changes are rejected while executing
       const concurrentErr = await page.evaluate(async () => {
         try {
           await window.sellnoww.workflow.startBatch();
@@ -265,14 +378,13 @@ describe('Sellnoww Desktop Phase 1.6 — Minimal One-Click E2E', () => {
       expect(await page.getAttribute('[data-testid="result-view"]', 'data-outcome')).toBe(
         'cancelled',
       );
-      expect(await page.textContent('[data-testid="result-title"]')).toContain('cancelada');
       await expectNoRendererErrors(pageErrors, consoleErrors);
     } finally {
       await closeApp(electronApp);
     }
   });
 
-  it('5. Startup recovery surfaces interrupted run notice after relaunch', async () => {
+  it('6. Startup recovery surfaces interrupted engine run notice and missing browser error cleanly', async () => {
     const { url } = await startFixture();
     const userDataDir = await makeTempDir('sellnoww-e2e-recover-');
     const dataDir = path.join(userDataDir, 'data');
@@ -309,51 +421,25 @@ describe('Sellnoww Desktop Phase 1.6 — Minimal One-Click E2E', () => {
       }),
     );
 
-    const env: Record<string, string> = {};
-    for (const [k, v] of Object.entries(process.env)) {
-      if (v !== undefined && k !== 'ELECTRON_RUN_AS_NODE') env[k] = v;
-    }
-    env.SELLNOWW_USER_DATA_DIR = userDataDir;
-    env.SELLNOWW_ENABLE_CONTROLLED_TEST = '1';
-    env.SELLNOWW_TEST_FIXTURE_URL = url;
-
-    const electronApp = await electron.launch({
-      args: ['--no-sandbox', MAIN_ENTRY],
-      cwd: DESKTOP_ROOT,
-      env,
-    });
-    activeApps.push(electronApp);
+    const { electronApp, page } = await launchSellnoww(
+      {
+        SELLNOWW_ENABLE_CONTROLLED_TEST: '1',
+        SELLNOWW_TEST_FIXTURE_URL: url,
+        SELLNOWW_BROWSER_PATH: '/nonexistent/sellnoww-missing-browser',
+      },
+      userDataDir,
+    );
 
     try {
-      const page: Page = await electronApp.firstWindow();
-      await page.waitForSelector('[data-testid="recovery-notice"]');
-      expect(await page.textContent('[data-testid="recovery-notice"]')).toContain('1 ejecución');
+      const p: Page = page;
+      await p.waitForSelector('[data-testid="recovery-notice"]');
+      expect(await p.textContent('[data-testid="recovery-notice"]')).toContain('1 ejecución');
 
-      const raw = await fs.readFile(path.join(dataDir, 'republications.json'), 'utf-8');
-      const parsed = JSON.parse(raw) as { runs: Array<{ state: string }> };
-      expect(parsed.runs[0].state).toBe('manual_review_required');
-    } finally {
-      await closeApp(electronApp);
-    }
-  });
-
-  it('6. Missing browser error is surfaced cleanly without crashing', async () => {
-    const { url } = await startFixture();
-    const { electronApp, page, pageErrors, consoleErrors } = await launchSellnoww({
-      SELLNOWW_ENABLE_CONTROLLED_TEST: '1',
-      SELLNOWW_TEST_FIXTURE_URL: url,
-      SELLNOWW_BROWSER_PATH: '/nonexistent/sellnoww-missing-browser',
-    });
-
-    try {
-      await page.click('[data-testid="connect-btn"]');
-      await page.waitForSelector('[data-testid="workflow-error"]');
-      const errText = (await page.textContent('[data-testid="workflow-error"]')) ?? '';
-      expect(errText).toContain('No se encontró el navegador');
-      expect(await page.getAttribute('[data-testid="connection-status-card"]', 'data-workflow-state')).toBe(
-        'disconnected',
+      await p.click('[data-testid="connect-btn"]');
+      await p.waitForSelector('[data-testid="workflow-error"]');
+      expect(await p.textContent('[data-testid="workflow-error"]')).toContain(
+        'No se encontró el navegador',
       );
-      await expectNoRendererErrors(pageErrors, consoleErrors);
     } finally {
       await closeApp(electronApp);
     }

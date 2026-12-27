@@ -1,11 +1,22 @@
 import type {
+  AssistedBatchItemStatus,
+  AssistedBatchItemStep,
+  CreateListingInput,
   Listing,
+  ListingSnapshot,
   MarketplaceCapabilityKey,
   RepublicationRun,
+  ResolveAssistedItemInput,
   SettingsData,
+  UpdateListingInput,
 } from '../schemas';
 
 export type {
+  AssistedBatchItem,
+  AssistedBatchItemStatus,
+  AssistedBatchItemStep,
+  AssistedBatchSession,
+  AssistedBatchStatus,
   CreateListingInput,
   HistoryEntry,
   Listing,
@@ -15,6 +26,7 @@ export type {
   MarketplaceCapabilityKey,
   RepublicationRun,
   RepublicationState,
+  ResolveAssistedItemInput,
   SettingsData,
   UpdateListingInput,
   UpdateSettingsInput,
@@ -110,9 +122,11 @@ export interface ControlledBatchSummary {
 export type WorkflowState =
   | 'disconnected'
   | 'connection_pending'
+  | 'browser_opened'
   | 'connected'
   | 'ready'
   | 'executing'
+  | 'assisted_executing'
   | 'cancelling'
   | 'completed'
   | 'completed_with_errors'
@@ -120,11 +134,19 @@ export type WorkflowState =
   | 'manual_review_required'
   | 'integration_unavailable';
 
+export type VerificationKind =
+  | 'none'
+  | 'awaiting_user_confirmation'
+  | 'user_confirmed'
+  | 'controlled_test_verified';
+
 export interface WorkflowConnectionInfo {
   statusLabel: string;
   detail: string;
   connected: boolean;
   authorized: boolean;
+  verificationKind: VerificationKind;
+  modeLabel: string;
   eligibleListingsCount: number | null;
   accountTierNote: string | null;
 }
@@ -140,17 +162,59 @@ export interface WorkflowProgress {
   percentage: number;
 }
 
+export interface WorkflowIssueItem {
+  listingId: string;
+  listingTitle: string;
+  status: 'failed' | 'skipped' | 'manual_review_required' | 'cancelled';
+  reason: string;
+}
+
 export interface WorkflowFinalResult {
+  mode: 'assisted' | 'controlled_test';
   outcome: 'completed' | 'completed_with_errors' | 'cancelled' | 'manual_review_required';
   title: string;
   summary: string;
   totalListings: number;
   completedListings: number;
   failedListings: number;
+  skippedListings: number;
   manualReviewRequired: number;
   cancelledOrUnprocessed: number;
+  issues: WorkflowIssueItem[];
   durationMs: number;
   finishedAt: string;
+}
+
+export interface AssistedItemView {
+  itemId: string;
+  listingId: string;
+  status: AssistedBatchItemStatus;
+  step: AssistedBatchItemStep;
+  snapshot: ListingSnapshot;
+  snapshotVerified: boolean;
+  userPublishedConfirmedAt: string | null;
+  reason: string | null;
+}
+
+export interface AssistedBatchView {
+  batchId: string;
+  totalListings: number;
+  currentPosition: number;
+  completedCount: number;
+  failedCount: number;
+  skippedCount: number;
+  manualReviewCount: number;
+  pendingCount: number;
+  percentage: number;
+  currentItem: AssistedItemView | null;
+}
+
+export interface InterruptedAssistedBatchInfo {
+  batchId: string;
+  completedCount: number;
+  remainingCount: number;
+  totalCount: number;
+  startedAt: string;
 }
 
 export interface WorkflowSnapshot {
@@ -160,8 +224,12 @@ export interface WorkflowSnapshot {
   canExecute: boolean;
   canCancel: boolean;
   canReset: boolean;
+  preparedListingsCount: number;
+  selectedListingsCount: number;
   connection: WorkflowConnectionInfo;
   progress: WorkflowProgress | null;
+  assistedBatch: AssistedBatchView | null;
+  interruptedAssistedBatch: InterruptedAssistedBatchInfo | null;
   result: WorkflowFinalResult | null;
   errorCode: string | null;
   errorMessage: string | null;
@@ -177,10 +245,34 @@ export interface SellnowwApi {
   workflow: {
     getState: () => Promise<WorkflowSnapshot>;
     connect: () => Promise<WorkflowSnapshot>;
+    confirmBrowserReady: () => Promise<WorkflowSnapshot>;
+    disconnect: () => Promise<WorkflowSnapshot>;
     startBatch: () => Promise<WorkflowSnapshot>;
+    advanceAssistedStep: (itemId: string) => Promise<WorkflowSnapshot>;
+    resolveAssistedItem: (input: ResolveAssistedItemInput) => Promise<WorkflowSnapshot>;
+    resumeAssistedBatch: () => Promise<WorkflowSnapshot>;
+    discardInterruptedBatch: () => Promise<WorkflowSnapshot>;
     cancelBatch: () => Promise<WorkflowSnapshot>;
     reset: () => Promise<WorkflowSnapshot>;
     onStateChanged: (listener: (snapshot: WorkflowSnapshot) => void) => () => void;
+  };
+  listings: {
+    list: () => Promise<Listing[]>;
+    create: (input: CreateListingInput) => Promise<Listing>;
+    update: (input: UpdateListingInput) => Promise<Listing>;
+    delete: (id: string) => Promise<{ deleted: boolean }>;
+    toggleSelected: (id: string, selected: boolean) => Promise<Listing>;
+    addPhotos: (listingId: string) => Promise<PhotoActionResult>;
+    reorderPhotos: (listingId: string, orderedPhotoIds: string[]) => Promise<Listing>;
+    removePhoto: (listingId: string, photoId: string) => Promise<Listing>;
+    openPhotoFolder: (listingId: string) => Promise<{ opened: boolean }>;
+  };
+  backup: {
+    export: () => Promise<BackupResult>;
+    import: () => Promise<ImportBackupResult>;
+  };
+  clipboard: {
+    writeText: (text: string) => Promise<{ copied: boolean }>;
   };
   shell: {
     openWallapop: (url?: string) => Promise<{ opened: boolean; url: string }>;

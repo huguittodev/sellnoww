@@ -1,0 +1,163 @@
+================================================================================
+SELLNOWW DESKTOP — PHASE 1.7.1: HANDOFF REPORT
+Browser Integration & Assisted Republication Workflow (v0.1.2 Preview)
+================================================================================
+Date:                2026-12-27
+Repository:          huguittodev/sellnoww
+Branch:              feat/desktop-mvp
+HEAD:                64b9de6bdb844c7189daa4c070cabbdc6eb283f7 (uncommitted working tree)
+Git Commits/Pushes:  NONE (awaiting founder review per Section 12)
+App Version:         0.1.2 (bumped from 0.1.1; v0.1.1 ZIP preserved untouched)
+
+--------------------------------------------------------------------------------
+1. ACTUAL IMPLEMENTATION CHANGES
+--------------------------------------------------------------------------------
+- Schemas & storage (`desktop/src/shared/schemas/index.ts`,
+  `desktop/src/shared/types/index.ts`, `desktop/src/main/storage/paths.ts`):
+  * Added Zod schemas for persistent assisted batches
+    (`data/assisted-batch.json`: `activeBatch`, `recentBatches`, items with
+    immutable `ListingSnapshot`, `snapshotVerified`, 2-step state
+    `publish` -> `remove_original`, outcomes `pending | completed | failed |
+    skipped | manual_review_required | cancelled`).
+  * Extended `WorkflowState` with `browser_opened` and `assisted_executing`.
+  * Added `verificationKind` (`none | awaiting_user_confirmation |
+    user_confirmed | controlled_test_verified`) to explicitly distinguish
+    user-confirmed readiness from verified marketplace authentication.
+  * Extended `WorkflowFinalResult` with `mode`, `skippedListings`, and
+    inspectable `issues[]` (listing title, status, concise Spanish reason).
+- Backend workflow & IPC (`desktop/src/main/services/workflowService.ts`,
+  `desktop/src/main/ipc/registerHandlers.ts`, `desktop/src/preload/index.ts`,
+  `desktop/src/main/index.ts`):
+  * Browser-assisted connection opens official `https://es.wallapop.com/` in
+    the user's default browser without collecting passwords, extracting cookies,
+    or claiming verified login.
+  * Reuses `ListingService`, `PhotoService` (SHA-256 verification before
+    guiding any removal), `HistoryService` (records user confirmation explicitly
+    without claiming independent verification), `BackupService`, and
+    `RepublicationEngine` recovery.
+  * Sequential persistent assisted execution supports 2-step confirmation,
+    skip, fail, manual review, cancellation, and restart resume/discard.
+  * Preserves controlled Playwright test mode strictly behind
+    `!app.isPackaged && SELLNOWW_ENABLE_CONTROLLED_TEST === '1'`.
+  * Keeps `FORBIDDEN_IN_PRODUCTION_CHANNELS` rejecting unauthorized/dev
+    automation channels (`republication:runSimulated`,
+    `republication:attemptReal`, `automation:*`) in production builds.
+  * Preload bridge exposes ONLY typed `window.sellnoww = { system, workflow,
+    listings, backup, clipboard, shell }` (zero raw Playwright controls).
+  * Compact window updated to `580x700` (min `480x580`); all Electron Fuses and
+    security flags preserved intact.
+- Minimal UI & focused preparation sheet (`desktop/src/renderer/App.tsx`,
+  `desktop/src/renderer/components/ListingPrepSheet.tsx`):
+  * Maintains `#101110` background, `#B9FA58` accent, Spanish copy, no sidebar,
+    no restored complex dashboard.
+  * Main screen shows honest `"Republicación asistida paso a paso desde tu
+    navegador."`, status card distinguishing user-confirmed readiness,
+    prepared/selected counts, interrupted batch banner (`Reanudar` / `Descartar`),
+    and two primary actions (`Iniciar sesión en Wallapop` -> `Ya he iniciado
+    sesión` -> `Cambiar cuenta / Cerrar sesión`; `Iniciar republicación asistida`).
+  * Focused `ListingPrepSheet` manages local reusable listings (title,
+    description, EUR price, category, condition, optional Wallapop URL,
+    optional attributes), native multi-photo import, reordering, photo folder
+    access, selection toggle, delete, and local JSON backup export/import.
+  * Assisted execution view shows progress bar, photo preview strip, one-click
+    clipboard copy buttons (`Copiar título`, `Copiar precio`, `Copiar
+    descripción`), `Abrir fotos`, official Wallapop links, Step 1/Step 2
+    confirmation controls, skip/fail/manual-review actions, and `Cancelar`.
+  * Final summary displays 4 metrics plus expandable/visible `Detalle de
+    incidencias` for failed, skipped, manual-review, or cancelled listings.
+- Docs & versioning: bumped to `0.1.2` in `desktop/package.json` and
+  `desktop/forge.config.ts`; updated `desktop/README.md`.
+
+--------------------------------------------------------------------------------
+2. BROWSER CONNECTION & LISTING PREPARATION WORKFLOWS
+--------------------------------------------------------------------------------
+- Browser connection:
+  1. Disconnected -> click "Iniciar sesión en Wallapop" -> opens official
+     `https://es.wallapop.com/` in default browser -> state `browser_opened`
+     (`verificationKind: 'awaiting_user_confirmation'`, `connected: false`,
+     `authorized: false`).
+  2. User authenticates directly in their browser -> clicks "Ya he iniciado
+     sesión" -> state `ready` (`verificationKind: 'user_confirmed'`,
+     `authorized: false`). Button becomes "Cambiar cuenta / Cerrar sesión".
+  3. Primary CTA enables only when `user_confirmed` AND at least 1 prepared
+     listing is selected.
+- Listing preparation:
+  * User adds listing details once through the focused "Preparar anuncios"
+    sheet (or restores a local backup JSON); photos are copied to managed
+    storage with SHA-256 verification and preserved in order.
+  * Zero unauthorized extraction from Wallapop.
+
+--------------------------------------------------------------------------------
+3. VALIDATION RESULTS (ALL PASS)
+--------------------------------------------------------------------------------
+- `pnpm typecheck`: PASS (`tsc --noEmit`)
+- `pnpm lint`: PASS (`eslint src forge.config.ts`)
+- `pnpm test`: PASS (6 files / 34 tests — added unit coverage for assisted
+  connect/confirm/disconnect, SHA-256 corrupted photo rejection, 2-step
+  completion, honest history wording, and restart/resume/cancel persistence)
+- `pnpm build`: PASS (renderer `389.14 kB`, main `323.03 kB`, preload `2.62 kB`)
+- `pnpm test:automation`: PASS (9 blocks / 18 real Chromium scenarios in 10.5s)
+- `env -u ELECTRON_RUN_AS_NODE xvfb-run -a pnpm test:e2e`: PASS (6/6 real
+  Electron E2E tests in 10.9s: browser-assisted flow + prep sheet + clipboard
+  + 2-step completion + manual review issue list + `480x580` overflow check;
+  assisted restart/resume/cancel; controlled 5-listing Chromium batch; ambiguous
+  publish manual review; mid-execution cancel + locks; startup recovery +
+  missing browser error)
+- Linux `v0.1.2` packaged binary smoke check (`./out/Sellnoww-linux-x64/sellnoww
+  --no-sandbox` with `SELLNOWW_ENABLE_CONTROLLED_TEST=1`):
+  * `Iniciando Sellnoww Desktop v0.1.2`
+  * `Cargando preload: .../resources/app.asar/.vite/build/preload.cjs`
+  * `Health check OK (v0.1.2, packaged=true, pw=true/playwright_cache)`
+  * Initialized all 5 JSON stores including `assisted-batch.json`.
+
+--------------------------------------------------------------------------------
+4. WINDOWS X64 v0.1.2 PREVIEW PACKAGE & PRESERVED v0.1.1 ARTIFACT
+--------------------------------------------------------------------------------
+- New `v0.1.2` executable:
+  desktop/out/Sellnoww-win32-x64/sellnoww.exe (240 MiB)
+- New `v0.1.2` portable ZIP:
+  desktop/out/make/zip/win32/x64/Sellnoww-win32-x64-0.1.2.zip (155 MiB)
+  ZIP integrity: `ZIP_TEST=OK`
+  SHA-256: `dd49fdf8386876e07f4d737daee20130cf200537a595c42d4e2f6f2adc6b5e9a`
+- Windows `app.asar` verified:
+  * `.vite/build/main.js`: FOUND
+  * `.vite/build/preload.cjs`: FOUND
+  * `node_modules/playwright-core/index.js`: FOUND
+  * `node_modules/playwright-core/package.json`: FOUND (154 entries)
+- Preserved `v0.1.1` ZIP (untouched):
+  desktop/out/make/zip/win32/x64/Sellnoww-win32-x64-0.1.1.zip (152 MiB)
+  SHA-256: `00f2bf9fc59d29fcb7bafa98a55ca7419277ab5c26ca235daf470b887397d27c`
+
+--------------------------------------------------------------------------------
+5. ASSISTED VS AUTOMATED FUNCTIONALITY & REMAINING LIMITATIONS
+--------------------------------------------------------------------------------
+- Assisted (ACTIVE in production `v0.1.2`):
+  * Local reusable listing snapshots & SHA-256 verified managed photos.
+  * Official Wallapop launch in user's default browser; user confirms login.
+  * Step-by-step queue with clipboard copy buttons, photo folder access,
+    2-step publication/removal guidance, skip/fail/manual-review, cancel, and
+    persistent restart recovery (`assisted-batch.json`).
+  * Results reflect user confirmation only — NOT independent verification.
+- Automated (DISABLED / BLOCKED in production):
+  * Real Wallapop account login verification, automatic listing extraction,
+    automatic publication, and automatic deletion remain strictly disabled.
+  * Playwright engine remains ready inside `app.asar` behind the existing
+    `MarketplaceProvider` abstraction for any future authorized integration.
+- Remaining limitations:
+  * Native Windows acceptance of `v0.1.2` preview package is PENDING (cross-
+    packaged from WSL Linux; unsigned binary may show Windows SmartScreen).
+  * No automatic Wallapop verification or API/OAuth access for free accounts.
+  * No Squirrel `.exe` installer generated (requires native Windows `pnpm make:win`).
+
+--------------------------------------------------------------------------------
+6. INDEPENDENT READINESS VERDICTS
+--------------------------------------------------------------------------------
+- Browser-assisted workflow (`v0.1.2`):     READY (WSL/Linux verified; native Windows pending)
+- Listing preparation & backup:             READY (unit + E2E verified)
+- Packaged runtime (`playwright-core`):     READY (Linux binary + Windows `app.asar` verified)
+- Native Windows acceptance (`v0.1.2`):     PENDING
+- Automated Wallapop operations:            BLOCKED (unauthorized for free accounts)
+- Git checkpoint:                           UNCOMMITTED (awaiting founder review)
+================================================================================
+END OF HANDOFF_1_7_1.txt
+================================================================================

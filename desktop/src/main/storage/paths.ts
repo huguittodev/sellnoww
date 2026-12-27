@@ -8,6 +8,7 @@ export interface AppStoragePaths {
   listingsFile: string;
   historyFile: string;
   republicationsFile: string;
+  assistedBatchFile: string;
   photosDir: string;
   backupsDir: string;
   logsDir: string;
@@ -27,6 +28,7 @@ export function buildStoragePaths(rootDir: string): AppStoragePaths {
     listingsFile: path.join(dataDir, 'listings.json'),
     historyFile: path.join(dataDir, 'history.json'),
     republicationsFile: path.join(dataDir, 'republications.json'),
+    assistedBatchFile: path.join(dataDir, 'assisted-batch.json'),
     photosDir,
     backupsDir,
     logsDir,

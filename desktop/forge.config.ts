@@ -31,8 +31,8 @@ const config = {
     new MakerSquirrel({
       name: 'sellnoww',
       authors: 'Sellnoww',
-      description: 'Sellnoww Desktop — Utilidad local para republicación de anuncios',
-      setupExe: 'Sellnoww-0.1.1-Setup.exe',
+      description: 'Sellnoww Desktop — Utilidad local para republicación asistida de anuncios',
+      setupExe: 'Sellnoww-0.1.2-Setup.exe',
       setupIcon: './assets/icon.ico',
     }),
     new MakerZIP({}, ['win32', 'linux']),

@@ -347,6 +347,76 @@ export const resolveManualReviewInputSchema = z.object({
   note: z.string().trim().max(400).optional().default(''),
 });
 
+// Phase 1.7.1 — Browser-assisted sequential republication workflow
+export const ASSISTED_BATCH_STATUSES = [
+  'active',
+  'completed',
+  'completed_with_errors',
+  'cancelled',
+  'manual_review_required',
+] as const;
+
+export const assistedBatchStatusSchema = z.enum(ASSISTED_BATCH_STATUSES);
+export type AssistedBatchStatus = z.infer<typeof assistedBatchStatusSchema>;
+
+export const ASSISTED_ITEM_STATUSES = [
+  'pending',
+  'completed',
+  'failed',
+  'skipped',
+  'manual_review_required',
+  'cancelled',
+] as const;
+
+export const assistedBatchItemStatusSchema = z.enum(ASSISTED_ITEM_STATUSES);
+export type AssistedBatchItemStatus = z.infer<typeof assistedBatchItemStatusSchema>;
+
+export const assistedBatchItemStepSchema = z.enum(['publish', 'remove_original']);
+export type AssistedBatchItemStep = z.infer<typeof assistedBatchItemStepSchema>;
+
+export const assistedBatchItemSchema = z.object({
+  itemId: safeIdSchema,
+  listingId: safeIdSchema,
+  status: assistedBatchItemStatusSchema,
+  step: assistedBatchItemStepSchema.default('publish'),
+  snapshot: listingSnapshotSchema,
+  snapshotVerified: z.boolean(),
+  userPublishedConfirmedAt: isoTimestampSchema.nullable().default(null),
+  resolvedAt: isoTimestampSchema.nullable().default(null),
+  reason: z.string().max(400).nullable().default(null),
+});
+export type AssistedBatchItem = z.infer<typeof assistedBatchItemSchema>;
+
+export const assistedBatchSessionSchema = z.object({
+  batchId: safeIdSchema,
+  status: assistedBatchStatusSchema,
+  items: z.array(assistedBatchItemSchema),
+  currentIndex: z.number().int().nonnegative(),
+  startedAt: isoTimestampSchema,
+  updatedAt: isoTimestampSchema,
+  finishedAt: isoTimestampSchema.nullable().default(null),
+});
+export type AssistedBatchSession = z.infer<typeof assistedBatchSessionSchema>;
+
+export const assistedBatchStoreSchema = z.object({
+  schemaVersion: z.literal(SCHEMA_VERSION),
+  activeBatch: assistedBatchSessionSchema.nullable().default(null),
+  recentBatches: z.array(assistedBatchSessionSchema).max(50).default([]),
+  updatedAt: isoTimestampSchema,
+});
+export type AssistedBatchStore = z.infer<typeof assistedBatchStoreSchema>;
+
+export const resolveAssistedItemInputSchema = z.object({
+  itemId: safeIdSchema,
+  outcome: z.enum(['completed', 'failed', 'skipped', 'manual_review_required']),
+  reason: z.string().trim().max(400).optional().default(''),
+});
+export type ResolveAssistedItemInput = z.input<typeof resolveAssistedItemInputSchema>;
+
+export const advanceAssistedStepInputSchema = z.object({
+  itemId: safeIdSchema,
+});
+
 /**
  * Safely parses a user-entered EUR decimal string (supports "12,50" or "12.50")
  * into exact integer minor units (cents). Never uses binary float rounding silently.
