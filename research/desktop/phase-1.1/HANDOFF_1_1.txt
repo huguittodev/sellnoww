@@ -1,0 +1,122 @@
+================================================================================
+SELLNOWW — DESKTOP PHASE 1.1: HANDOFF REPORT
+Desktop Foundation & Functional Dashboard (v0.1.0)
+================================================================================
+Date:                2026-12-27
+Branch:              feat/desktop-mvp (branched from 2fc4a8177369b270bb0b496ab81847b4d43280e9)
+Git Commits/Pushes:  NONE (awaiting founder review)
+App Directory:       desktop/
+Language:            Spanish UI / English source code
+Infrastructure Cost: EUR 0/month (100% local, zero cloud services/telemetry)
+
+--------------------------------------------------------------------------------
+1. IMPLEMENTATION SUMMARY
+--------------------------------------------------------------------------------
+Built a complete, modular Electron desktop foundation inside `desktop/`:
+- Stack: Electron 45.8.2, Electron Forge 8.1.2, React 19.3.1, Vite 8.4.6,
+  TypeScript 5.9.3 (strict), Tailwind CSS 4.3.5, Lucide icons, Zod 4.6.7,
+  Vitest 5.1.2, ESLint 10.17.0, pnpm 12.18.0 (`pnpm-lock.yaml`).
+- Branding & UI: `sellnoww.` wordmark, `#101110` canvas, `#B9FA58` lime accent,
+  compact sidebar (`Inicio`, `Anuncios`, `Historial`, `Ajustes`), responsive
+  down to 940x620. Branded temporary icon generated (`assets/icon.png` and
+  `assets/icon.ico`).
+- Security (main/preload): `nodeIntegration: false`, `contextIsolation: true`,
+  `sandbox: true`, `webSecurity: true`, single-instance lock, restrictive CSP
+  header, `setWindowOpenHandler` denial, `will-navigate` allowlist, typed Zod-
+  validated IPC with sender/frame check, `shell.openExternal` strictly limited
+  to HTTPS `wallapop.com` / `*.wallapop.com`, custom `sellnoww-media://` protocol
+  with path-traversal blocking, and Electron Fuses enabled (`RunAsNode: false`,
+  `OnlyLoadAppFromAsar: true`, `EnableEmbeddedAsarIntegrityValidation: true`).
+- Local persistence (`userData`): `data/{settings,listings,history}.json`,
+  `photos/`, `backups/`, `logs/`. Versioned Zod schemas (`schemaVersion: 1`),
+  serialized Promise write queue, atomic temp+fsync+rename writes, automatic
+  corrupted-JSON quarantine & recovery, integer minor currency units
+  (`priceMinor` cents — never float). Zero passwords/cookies/tokens collected.
+- Features:
+  * Dashboard (`Inicio`): saved/selected counts, due in-app reminders, last
+    assisted preparation, preview list, honest Wallapop access card
+    (`Abrir Wallapop`, badge `Sin conexión API`), primary assisted prep CTA.
+  * Listing CRUD (`Anuncios`): search, add/edit/delete local record (with
+    confirmation clarifying Wallapop listings are untouched), individual and
+    bulk selection, empty states.
+  * Photo management: native multi-file picker, extension + magic-byte + size
+    (15 MiB) validation, SHA-256 checksum, managed copy inside `photos/`,
+    previews, reorder, remove, deleting source file never breaks saved copy.
+  * Assisted preparation workflow: displays selected listings with copy title,
+    copy description, copy price, open saved photo folder, open Wallapop in
+    default browser, and mark preparation completed (logged clearly as manual
+    assisted preparation, never automatic republication).
+  * History (`Historial`) & Settings (`Ajustes`): preferred daily reminder time
+    and toggle (in-app only, no Windows scheduled tasks), data folder viewer,
+    full backup export/import (including photos + SHA-256 check), version 0.1.0.
+
+--------------------------------------------------------------------------------
+2. VERIFIED CHECKS, BUILD & PACKAGING RESULTS
+--------------------------------------------------------------------------------
+- `npx tsc --noEmit`:                               PASS (0 errors)
+- `npx eslint src forge.config.ts`:                 PASS (0 errors, 0 warnings)
+- `npx vitest run`:                                 PASS (4 files, 16 tests, 227ms)
+- `npx vite build` (renderer + main + preload):     PASS
+  * renderer: 396.78 kB (118.23 kB gzip) + CSS 26.42 kB
+  * main:     228.62 kB
+  * preload:  1.92 kB
+- Live Electron smoke launch (WSL `xvfb-run`,       PASS (0 errors; 5 real
+  isolated temp `SELLNOWW_USER_DATA_DIR`):          screenshots visually inspected)
+- `npx electron-forge package` (linux-x64):         PASS (`out/Sellnoww-linux-x64`,
+                                                    `app.asar` 1.3M + `icon.png`)
+- Packaged binary launch (`out/Sellnoww-linux-x64`):PASS (created `0600` JSON stores,
+                                                    logged `v0.1.0`, 5 views OK)
+- `npx electron-forge package --platform=win32      PASS (`out/Sellnoww-win32-x64/`,
+  --arch=x64`:                                      UNSIGNED cross-package)
+- Squirrel `.exe` installer (`pnpm make:win`):      NOT TESTED in WSL (requires
+                                                    native Windows build or Wine)
+
+--------------------------------------------------------------------------------
+3. EXACT WINDOWS 10/11 X64 COMMANDS
+--------------------------------------------------------------------------------
+From PowerShell inside the cloned repository (`desktop/`):
+  cd desktop
+  pnpm install
+  node node_modules/electron/install.js   # only if electron.exe was not fetched
+  pnpm dev                                # launch dev window on Windows
+  pnpm test && pnpm typecheck && pnpm lint
+  pnpm make:win                           # builds unsigned Squirrel .exe installer
+                                          # in desktop/out/make/squirrel.windows/x64/
+
+To test the already cross-packaged unsigned build from WSL:
+  Copy `desktop/out/Sellnoww-win32-x64/` to a Windows folder and run `sellnoww.exe`.
+
+--------------------------------------------------------------------------------
+4. REMAINING LIMITATIONS & UNRESOLVED BLOCKER
+--------------------------------------------------------------------------------
+1. Marketplace authorization blocker UNRESOLVED: Free Wallapop accounts still
+   have NO authorized public/OAuth API for automatic republication. This desktop
+   app intentionally provides a compliant assisted preparation workflow only.
+2. Windows native validation PENDING: GUI rendering, clipboard copy, native file
+   dialogs, `shell.openPath`, `shell.openExternal`, and Squirrel `.exe` installer
+   must be validated on native Windows 10/11 x64.
+3. Code signing: No signing certificate purchased; Windows packages/installers
+   are unsigned (Windows SmartScreen warning expected for external distribution).
+4. Temporary branded icon: Procedural geometric `sellnoww` `s.` icon used for
+   v0.1.0; replace with final designer SVG/PNG/ICO before public distribution.
+5. In-app reminders only: Reminders fire while Sellnoww is open; no background
+   service or Windows Task Scheduler integration exists in Phase 1.1.
+6. Minor Vite 8 warning: Vite notes ESM syntax in CommonJS-loaded `vite*.config.ts`
+   (cosmetic only; builds and tests pass cleanly).
+7. Legacy files preserved untouched: Python foundation (`src/sellnoww/`, `tests/`),
+   all prior `research/` folders, and GCP instance `sellnoww-server`.
+
+--------------------------------------------------------------------------------
+5. RECOMMENDED NEXT IMPLEMENTATION STEP (PHASE 1.2)
+--------------------------------------------------------------------------------
+- Complete native Windows 10/11 x64 testing (`pnpm dev`, CRUD + real photos +
+  clipboard + Wallapop browser link + backup/restore + `pnpm make:win`).
+- Add one-click listing duplication, drag-and-drop photo import/reorder, and
+  optional system tray / native OS toast reminder while Sellnoww is running.
+- Replace temporary icon with final brand assets once ready.
+- Keep live Wallapop automation strictly paused unless written authorization
+  and Connect API credentials are obtained.
+
+================================================================================
+END OF HANDOFF_1_1.txt
+================================================================================

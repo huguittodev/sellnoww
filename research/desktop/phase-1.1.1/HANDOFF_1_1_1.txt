@@ -1,0 +1,134 @@
+================================================================================
+SELLNOWW — DESKTOP PHASE 1.1.1: HANDOFF REPORT
+Critical Windows Runtime, Preload & IPC Fix (v0.1.1)
+================================================================================
+Date:                2026-12-27
+Branch:              feat/desktop-mvp (HEAD: 2fc4a8177369b270bb0b496ab81847b4d43280e9)
+App Version:         0.1.1 (bumped from 0.1.0)
+Git Commits/Pushes:  NONE (awaiting founder approval)
+
+--------------------------------------------------------------------------------
+1. VERIFIED ROOT CAUSE
+--------------------------------------------------------------------------------
+1. Primary blocker (`window.sellnoww === undefined`):
+   Inspecting `out/Sellnoww-win32-x64/resources/app.asar` revealed that
+   `@electron-forge/plugin-vite@8.1.2` compiled `src/preload/index.ts` as
+   `.vite/build/index.cjs` (using `rollupOptions.input` + `entryFileNames:
+   '[name].cjs'`), whereas `src/main/index.ts` pointed `webPreferences.preload`
+   to `path.join(__dirname, 'preload.js')` — a file that did NOT exist inside
+   `app.asar`. Because the preload script failed to load, the entire
+   `window.sellnoww` bridge was `undefined` in packaged builds, producing:
+   - `Cannot read properties of undefined (reading 'shell')`
+   - `Cannot read properties of undefined (reading 'listings')`
+2. Windows media URL bug:
+   `src/main/index.ts` passed `` `file://${resolved}` `` to `net.fetch()` in
+   the `sellnoww-media://` protocol handler. On Windows (`C:\...`), this
+   produces a malformed URL; replaced with `pathToFileURL(resolved).toString()`.
+3. Packaged clipboard reliability:
+   `AssistedPrepModal.tsx` relied on `navigator.clipboard.writeText()`. Added
+   native Electron `clipboard.writeText()` over validated IPC instead.
+
+--------------------------------------------------------------------------------
+2. EXACT FILES MODIFIED / ADDED
+--------------------------------------------------------------------------------
+Modified:
+- desktop/vite.preload.config.ts
+- desktop/src/main/index.ts
+- desktop/src/main/ipc/registerHandlers.ts
+- desktop/src/preload/index.ts
+- desktop/src/shared/schemas/index.ts
+- desktop/src/shared/types/index.ts
+- desktop/src/renderer/App.tsx
+- desktop/src/renderer/features/AssistedPrepModal.tsx
+- desktop/package.json (v0.1.1, test:e2e script, playwright-core devDep)
+- desktop/pnpm-lock.yaml
+- desktop/forge.config.ts (setupExe: Sellnoww-0.1.1-Setup.exe)
+- desktop/vite.config.ts (exclude E2E from unit test run)
+
+Added:
+- desktop/vitest.e2e.config.ts
+- desktop/src/tests/electron.e2e.test.ts
+- research/desktop/phase-1.1.1/HANDOFF_1_1_1.txt
+
+--------------------------------------------------------------------------------
+3. IMPLEMENTED FIXES & SECURITY POSTURE
+--------------------------------------------------------------------------------
+- Deterministic preload build: `vite.preload.config.ts` now emits
+  `.vite/build/preload.cjs` in both standalone `vite build` and Forge builds.
+- `src/main/index.ts` loads `path.join(__dirname, 'preload.cjs')`, checks
+  `existsSync(preloadPath)`, logs `preload-error` events, and uses
+  `pathToFileURL(resolved).toString()` for `sellnoww-media://`.
+- Consistent typed `window.sellnoww` namespaces exposed via `contextBridge`:
+  `listings`, `photos`, `settings`, `history`, `backup`, `clipboard`, `shell`,
+  `system`.
+- Startup runtime health check in `App.tsx`: verifies `window.sellnoww` and all
+  8 namespaces plus `window.sellnoww.system.health()` (storage readability +
+  version). Displays a clear Spanish diagnostic screen on failure instead of
+  repeated undefined-property crashes.
+- Security protections preserved unchanged: `nodeIntegration: false`,
+  `contextIsolation: true`, `sandbox: true`, `webSecurity: true`, CSP header,
+  single-instance lock, navigation/window denial, Zod IPC validation, HTTPS
+  `wallapop.com` allowlist, path-traversal blocking, and Electron Fuses.
+
+--------------------------------------------------------------------------------
+4. ACTUAL TEST & PACKAGING RESULTS
+--------------------------------------------------------------------------------
+- `pnpm typecheck`:                 PASS (0 errors)
+- `pnpm lint`:                      PASS (0 errors, 0 warnings)
+- `pnpm test` (unit):               PASS (4 files, 16 tests in 821ms)
+- `pnpm test:e2e` (Playwright       PASS (8 test blocks / 16 required flows in
+  real Electron under xvfb-run):    2.75s, 0 page errors)
+- `pnpm package` (linux-x64):       PASS (`out/Sellnoww-linux-x64/resources/app.asar`
+                                    confirmed: preload.cjs=true, main.js=true)
+- Packaged Linux v0.1.1 launch:     PASS (`logs/sellnoww.log`:
+                                    "Iniciando Sellnoww Desktop v0.1.1",
+                                    "Cargando preload: .../app.asar/.vite/build/preload.cjs",
+                                    "Health check OK (v0.1.1)")
+- `electron-forge make --platform=  PASS (`out/Sellnoww-win32-x64/sellnoww.exe`
+  win32 --arch=x64 --targets=       240 MB; `out/make/zip/win32/x64/
+  @electron-forge/maker-zip`:       Sellnoww-win32-x64-0.1.1.zip` 152 MB;
+                                    `app.asar` confirmed: preload.cjs=true, main.js=true)
+
+--------------------------------------------------------------------------------
+5. WINDOWS v0.1.1 PACKAGE PATHS & NATIVE VALIDATION STATUS
+--------------------------------------------------------------------------------
+- Executable (unsigned):
+  WSL:     /home/huguitto/sellnoww/desktop/out/Sellnoww-win32-x64/sellnoww.exe
+  Windows: \\wsl.localhost\Ubuntu-24.04\home\huguitto\sellnoww\desktop\out\Sellnoww-win32-x64\sellnoww.exe
+- Portable ZIP (unsigned):
+  WSL:     /home/huguitto/sellnoww/desktop/out/make/zip/win32/x64/Sellnoww-win32-x64-0.1.1.zip
+  Windows: \\wsl.localhost\Ubuntu-24.04\home\huguitto\sellnoww\desktop\out\make\zip\win32\x64\Sellnoww-win32-x64-0.1.1.zip
+
+Native Windows validation status:
+- PENDING FOUNDER ACCEPTANCE (`powershell.exe` interop hangs in headless WSL,
+  so automated native Windows GUI launching was not executed from WSL).
+- Existing founder `userData` is untouched (copying/running v0.1.1 uses the same
+  local `Sellnoww` app data directory without overwriting it).
+
+--------------------------------------------------------------------------------
+6. SHORT FOUNDER ACCEPTANCE CHECKLIST (WINDOWS 10/11)
+--------------------------------------------------------------------------------
+1. Close any running v0.1.0 Sellnoww window.
+2. Copy `Sellnoww-win32-x64-0.1.1.zip` to a local Windows folder (e.g. Desktop),
+   extract it, and open `sellnoww.exe`.
+3. Confirm `Ajustes` shows `v0.1.1` and NO `Cannot read properties of undefined`
+   errors appear.
+4. Create a listing, add 2 photos, confirm previews load, reorder them, edit
+   the listing, toggle selection.
+5. Open `Preparar republicación asistida`, test `Copiar título`/`descripción`/
+   `precio`, `Abrir carpeta de fotos`, `Abrir Wallapop`, and mark completed.
+6. Verify entry appears in `Historial`, close and reopen `sellnoww.exe`, and
+   confirm everything persists.
+7. Test `Exportar copia de seguridad` and `Importar copia de seguridad`.
+
+--------------------------------------------------------------------------------
+7. REMAINING BLOCKERS
+--------------------------------------------------------------------------------
+1. Native Windows 10/11 human acceptance pending for v0.1.1.
+2. Unsigned Windows build (no code-signing cert purchased) and Squirrel `.exe`
+   installer requires native Windows `pnpm make:win`.
+3. Authorized free-account Wallapop automation blocker remains separate and
+   unresolved (assisted manual workflow only).
+================================================================================
+END OF HANDOFF_1_1_1.txt
+================================================================================
