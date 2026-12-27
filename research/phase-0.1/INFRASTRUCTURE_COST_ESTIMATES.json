@@ -1,0 +1,113 @@
+{
+  "audit_date": "2026-12-27",
+  "project": "Sellnoww (sellnoww.com)",
+  "phase": "0.1",
+  "currency": "USD",
+  "assumptions": {
+    "eur_to_usd_approx": 1.10,
+    "pricing_classification_note": "Items tagged VERIFIED_INDICATIVE reflect publicly advertised baseline vendor tiers checked on 2026-12-27 (excl. VAT). Overages, enterprise agreements, and scaling tiers are ESTIMATE assumptions.",
+    "accounts_per_customer": 3,
+    "avg_active_listings_per_account": 200,
+    "wallapop_pro_note": "Wallapop PRO subscription costs are BORNE BY THE CUSTOMER (not Sellnoww infrastructure). Indicative secondary-source pricing (~EUR 45-68/mo per account depending on 200/400 item tier) is UNVERIFIED against live ES/IT/PT checkout.",
+    "partner_api_fee_note": "Whether Wallapop charges an Aggregator/partner API fee is UNVERIFIED and excluded from Sellnoww infra totals until confirmed in Phase 0.2.",
+    "stripe_fee_note": "Transaction fees are variable (% of revenue), not fixed monthly infra: US domestic cards ~2.9% + $0.30; EU/EEA domestic cards typically ~1.5% + EUR 0.25 (verify on live Stripe account)."
+  },
+  "tiers": {
+    "tier_1_1_customer_3_accounts": {
+      "customers": 1,
+      "marketplace_accounts": 3,
+      "estimated_listings": 600,
+      "sellnoww_infra_monthly_usd": {
+        "web_hosting_vercel": { "low": 20, "high": 20, "basis": "VERIFIED_INDICATIVE", "detail": "Vercel Pro (1 deploying seat, $20 credit included)" },
+        "database_supabase": { "low": 25, "high": 25, "basis": "VERIFIED_INDICATIVE", "detail": "Supabase Pro ($25/mo, $10 Micro compute credit included, no auto-pause)" },
+        "background_processing_vps": { "low": 5, "high": 7, "basis": "VERIFIED_INDICATIVE", "detail": "1x Hetzner CX22 EU (2 vCPU, 4 GB RAM, ~EUR 4.49/mo excl. VAT + IPv4)" },
+        "queue_infrastructure": { "low": 0, "high": 0, "basis": "VERIFIED_ARCHITECTURE", "detail": "PostgreSQL-backed jobs (pg-boss / pgmq) reusing Supabase DB" },
+        "storage_media": { "low": 0, "high": 0, "basis": "VERIFIED_INDICATIVE", "detail": "Included in Supabase Pro (100 GB storage, 250 GB egress)" },
+        "email_resend": { "low": 0, "high": 0, "basis": "VERIFIED_INDICATIVE", "detail": "Resend Free tier (3,000 emails/mo, 100/day)" },
+        "monitoring_and_ops": { "low": 0, "high": 10, "basis": "ESTIMATE", "detail": "Sentry Free (5k errors/mo) + free uptime ping + domain amortization (~$2-$10)" },
+        "marketplace_integration_fees_sellnoww": { "low": null, "high": null, "basis": "UNVERIFIED", "detail": "Confirm with Wallapop Partner team in Phase 0.2" }
+      },
+      "total_sellnoww_infra_monthly_usd": { "low": 50, "high": 62 },
+      "cost_per_customer_usd": { "low": 50.00, "high": 62.00 },
+      "cost_per_account_usd": { "low": 16.67, "high": 20.67 },
+      "customer_borne_marketplace_subscriptions_usd": {
+        "low": 150,
+        "high": 230,
+        "basis": "UNVERIFIED",
+        "detail": "3x Wallapop PRO Multicategoría accounts (indicative ~EUR 45-68/mo each; verify live ES/IT/PT pricing)"
+      }
+    },
+    "tier_2_10_customers_30_accounts": {
+      "customers": 10,
+      "marketplace_accounts": 30,
+      "estimated_listings": 6000,
+      "sellnoww_infra_monthly_usd": {
+        "web_hosting_vercel": { "low": 20, "high": 40, "basis": "ESTIMATE", "detail": "Vercel Pro (1-2 seats or light overages)" },
+        "database_supabase": { "low": 25, "high": 40, "basis": "ESTIMATE", "detail": "Supabase Pro + optional Small compute upgrade headroom" },
+        "background_processing_vps": { "low": 10, "high": 18, "basis": "ESTIMATE", "detail": "1x CX32 or 2x CX22 EU Docker workers (redundancy)" },
+        "queue_infrastructure": { "low": 0, "high": 0, "basis": "VERIFIED_ARCHITECTURE", "detail": "PostgreSQL-backed jobs (well under ceiling for 30 accounts)" },
+        "storage_media": { "low": 0, "high": 5, "basis": "ESTIMATE", "detail": "Supabase Pro included quota + light headroom" },
+        "email_resend": { "low": 20, "high": 20, "basis": "VERIFIED_INDICATIVE", "detail": "Resend Pro (50,000 emails/mo)" },
+        "monitoring_and_ops": { "low": 26, "high": 40, "basis": "ESTIMATE", "detail": "Sentry Team (~$26-$29/mo) + basic log drain/uptime" },
+        "marketplace_integration_fees_sellnoww": { "low": null, "high": null, "basis": "UNVERIFIED", "detail": "Confirm with Wallapop Partner team in Phase 0.2" }
+      },
+      "total_sellnoww_infra_monthly_usd": { "low": 101, "high": 163 },
+      "cost_per_customer_usd": { "low": 10.10, "high": 16.30 },
+      "cost_per_account_usd": { "low": 3.37, "high": 5.43 },
+      "customer_borne_marketplace_subscriptions_usd": {
+        "low": 1500,
+        "high": 2300,
+        "basis": "UNVERIFIED",
+        "detail": "30x Wallapop PRO accounts (customer-paid)"
+      }
+    },
+    "tier_3_100_customers_300_accounts": {
+      "customers": 100,
+      "marketplace_accounts": 300,
+      "estimated_listings": 60000,
+      "sellnoww_infra_monthly_usd": {
+        "web_hosting_vercel": { "low": 60, "high": 100, "basis": "ESTIMATE", "detail": "Vercel Pro team seats + webhook/SSR bandwidth overages" },
+        "database_supabase": { "low": 150, "high": 235, "basis": "ESTIMATE", "detail": "Supabase Pro + Medium/Large compute + Point-in-Time Recovery (PITR)" },
+        "background_processing_vps": { "low": 40, "high": 65, "basis": "ESTIMATE", "detail": "3x Hetzner EU worker nodes w/ separate egress IPs (solves 174/5min/IP token rate limit)" },
+        "queue_infrastructure": { "low": 30, "high": 60, "basis": "ESTIMATE", "detail": "Managed Redis (Upstash fixed / self-managed Redis VPS w/ backups) for BullMQ migration" },
+        "storage_media": { "low": 15, "high": 30, "basis": "ESTIMATE", "detail": "Supabase Storage overage or Cloudflare R2 migration for image hosting" },
+        "email_resend": { "low": 20, "high": 35, "basis": "VERIFIED_INDICATIVE", "detail": "Resend Pro (50k–100k emails/mo)" },
+        "monitoring_and_ops": { "low": 65, "high": 100, "basis": "ESTIMATE", "detail": "Sentry Team + error volume + centralized log aggregation & alerting" },
+        "marketplace_integration_fees_sellnoww": { "low": null, "high": null, "basis": "UNVERIFIED", "detail": "Confirm with Wallapop Partner team in Phase 0.2" }
+      },
+      "total_sellnoww_infra_monthly_usd": { "low": 380, "high": 625 },
+      "cost_per_customer_usd": { "low": 3.80, "high": 6.25 },
+      "cost_per_account_usd": { "low": 1.27, "high": 2.08 },
+      "customer_borne_marketplace_subscriptions_usd": {
+        "low": 15000,
+        "high": 23000,
+        "basis": "UNVERIFIED",
+        "detail": "300x Wallapop PRO accounts (customer-paid)"
+      }
+    },
+    "tier_4_1000_customers_3000_accounts": {
+      "customers": 1000,
+      "marketplace_accounts": 3000,
+      "estimated_listings": 600000,
+      "sellnoww_infra_monthly_usd": {
+        "web_hosting_vercel": { "low": 250, "high": 500, "basis": "ESTIMATE", "detail": "Vercel Pro/Team + high webhook/SSR/CDN volume" },
+        "database_supabase": { "low": 800, "high": 1500, "basis": "ESTIMATE", "detail": "Supabase Team/Enterprise + XL+ compute + read replica + PITR + storage" },
+        "background_processing_vps": { "low": 350, "high": 650, "basis": "ESTIMATE", "detail": "Autoscaled/clustered EU workers + 25–30 dedicated NAT egress IPs (174/5min/IP limit)" },
+        "queue_infrastructure": { "low": 150, "high": 300, "basis": "ESTIMATE", "detail": "High-availability managed Redis cluster for BullMQ" },
+        "storage_media": { "low": 100, "high": 250, "basis": "ESTIMATE", "detail": "Cloudflare R2 / CDN image delivery (assuming ~10-15 GB/customer avg; adjust per real photo footprint)" },
+        "email_resend": { "low": 90, "high": 180, "basis": "ESTIMATE", "detail": "Resend Scale tier (transactional alerts + digests)" },
+        "monitoring_and_ops": { "low": 250, "high": 420, "basis": "ESTIMATE", "detail": "Sentry Business + structured log retention + metrics/SLOs/on-call" },
+        "marketplace_integration_fees_sellnoww": { "low": null, "high": null, "basis": "UNVERIFIED", "detail": "Confirm with Wallapop Partner team in Phase 0.2" }
+      },
+      "total_sellnoww_infra_monthly_usd": { "low": 1990, "high": 3800 },
+      "cost_per_customer_usd": { "low": 1.99, "high": 3.80 },
+      "cost_per_account_usd": { "low": 0.66, "high": 1.27 },
+      "customer_borne_marketplace_subscriptions_usd": {
+        "low": 150000,
+        "high": 230000,
+        "basis": "UNVERIFIED",
+        "detail": "3,000x Wallapop PRO accounts (customer-paid)"
+      }
+    }
+  }
+}

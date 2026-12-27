@@ -1,0 +1,110 @@
+================================================================================
+SELLNOWW — PHASE 0.2: REVISED MVP SCOPE (ULTRA-LEAN)
+First Customer (~5 Listings, 2 Free Profiles, EUR 0 Budget, No Wallapop API)
+================================================================================
+Project:     Sellnoww (sellnoww.com)
+Phase:       0.2 — Scope Definition Only (No Code Implemented)
+Date:        2026-12-27
+
+HONESTY & POLICY INVARIANTS:
+  1. NEVER display a Wallapop account as "Connected" unless an authorized API
+     token actually exists. Display: "Manual Profile — No API Connection".
+  2. NEVER display a reminder or email as "Automated" or "Republished".
+     Display: "Reminder Sent — Awaiting Manual Action".
+  3. NEVER instruct users to delete-and-repost active identical listings daily
+     (violates Wallapop spam/duplicate policy & destroys favorites/chats).
+
+--------------------------------------------------------------------------------
+P0 — STRICTLY NECESSARY IF CUSTOMER APPROVES REVISED ASSISTED SCOPE (~24–36h)
+--------------------------------------------------------------------------------
+Pre-build Gate:
+  Do NOT write P0 code until the customer confirms in writing that they accept
+  a manual/assisted workflow WITHOUT automated daily republication.
+
+1. Secure Dashboard Access (Magic-Link Auth via Resend Free)
+   - Email magic-link login + HttpOnly cookie session + logout + single org.
+   - Effort estimate: ~4–6 hours.
+
+2. Overview Page
+   - Honest status banner: "Assisted Manual Mode — Zero Wallapop API Access".
+   - Counts: profiles tracked, active listings, items expiring within 14 days,
+     open manual tasks today, emergency pause indicator.
+   - Effort estimate: ~3–4 hours.
+
+3. Accounts Page (Manual Profile Registry — NOT OAuth)
+   - Add/edit up to 2 Wallapop account profiles (label, public profile URL,
+     tier = Free, DSA status tracker: Unknown / Private / DSA Verified).
+   - Built-in policy warning banner if 2 free profiles are configured without
+     DSA verification or in 2-cap categories (Cars/Motos/Real Estate/Services).
+   - Effort estimate: ~2–3 hours.
+
+4. Listings Page (~5 Listings Tracker + Organic Visibility Checklist)
+   - Create/edit listing records (title, direct Wallapop URL, account profile,
+     category group cap warning, shipping enabled flag, photo count /10,
+     estimated publish date -> auto-calculated 60-day expiry date, notes).
+   - Built-in cross-account duplicate warning (title/fingerprint match).
+   - Organic SEO hygiene checklist mapped to official DSA factors (clear title,
+     original photos, shipping enabled, competitive price, fast reply reminder).
+   - Effort estimate: ~5–7 hours.
+
+5. Automations Page (Reminder Schedules — NOT Wallapop Bots)
+   - Create/enable/disable daily or weekly reminder schedules (e.g., review
+     inquiries/visibility checklist, check 60-day expiry alerts).
+   - Cloudflare Cron Trigger evaluates schedules daily and emails 1 digest
+     with direct links to open in Wallapop app/web.
+   - Effort estimate: ~4–6 hours.
+
+6. Activity Page (Execution & Confirmation History)
+   - Chronological log of reminders sent, user confirmations ("Marked Done"),
+     skips, duplicate warnings, and errors — clearly distinguishing
+     `reminded` vs `completed_by_user`.
+   - Effort estimate: ~2–4 hours.
+
+7. Settings Page (Emergency Pause & Compliance Ack)
+   - One-click **Emergency Pause** halting all Cron reminders immediately.
+   - Digest email & timezone configuration.
+   - Customer compliance acknowledgment (no password sharing, no duplicates).
+   - Effort estimate: ~2–3 hours.
+
+8. Static PWA Setup & Cloudflare Free Deployment Config
+   - Next.js static export, responsive mobile layout, Web App Manifest,
+     Cloudflare Pages + Worker + D1 migrations & smoke test.
+   - Effort estimate: ~2–3 hours.
+
+TOTAL P0 EFFORT ESTIMATE: ~24–36 hours (zero EUR spend).
+
+--------------------------------------------------------------------------------
+P1 — OPTIONAL IMPROVEMENTS (AFTER CUSTOMER VALIDATION)
+--------------------------------------------------------------------------------
+- Browser Web Push notifications (in addition to Resend email digest).
+- Wallapop Club points / Spain Destacado discount manual reminder log.
+- Manual ranking-experiment logbook (supports Phase 0.2 controlled test plan).
+- Export CSV backup of listings & activity log.
+- Multi-language UI (ES / EN).
+
+--------------------------------------------------------------------------------
+P2 — FUTURE PUBLIC SAAS FEATURES (ONLY IF PRO / OPEN-API SEGMENT VALIDATED)
+--------------------------------------------------------------------------------
+- Multi-tenant self-serve onboarding + Stripe Billing (requires paid infra).
+- Wallapop Connect API Aggregator adapter (for paying Wallapop PRO customers).
+- eBay Sell API adapter (open official API — recommended Marketplace #2).
+- Vinted Pro Integrations adapter (only if allowlisted).
+- Migration from D1 -> Supabase Postgres + Hetzner worker + optional BullMQ.
+- Inventory/SKU sync, stock rotation, webhooks, analytics & team RBAC.
+
+--------------------------------------------------------------------------------
+OUT OF SCOPE (HARD EXCLUSIONS)
+--------------------------------------------------------------------------------
+- Automated daily listing republication / delete-and-repost scripts.
+- Automated Wallapop API calls on free accounts (ineligible / unauthorized).
+- Browser automation, RPA, headless browsers, or active Chrome extensions.
+- Scraping, data mining, CAPTCHA bypass, anti-bot evasion.
+- Collecting customer Wallapop passwords, 2FA codes, or session cookies.
+- Paid promotions automation (Destacados unsupported by Wallapop API).
+- Inventory management, order fulfillment, shipping labels, chat bots,
+  team roles, Stripe billing, or additional marketplaces for customer #1.
+- Guaranteed search ranking positions or sales promises.
+
+================================================================================
+END OF REVISED_MVP_SCOPE.txt
+================================================================================

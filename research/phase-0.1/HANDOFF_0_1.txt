@@ -1,0 +1,143 @@
+================================================================================
+SELLNOWW — PHASE 0.1 HANDOFF DOCUMENT
+================================================================================
+Project:     Sellnoww (sellnoww.com)
+Phase:       0.1 — Marketplace Integration & Technical Feasibility Audit
+Date:        2026-12-27
+Final Verdict: CONDITIONAL GO
+
+--------------------------------------------------------------------------------
+1. FINAL VERDICT RATIONALE: CONDITIONAL GO
+--------------------------------------------------------------------------------
+Sellnoww is NOT viable as an unofficial auto-republisher, scraper, or automated
+"Destacados" bot (prohibited by Wallapop ToS §3.1.2 and Dec 2026 policies, and
+absent from Wallapop's official API).
+
+However, Sellnoww IS conditionally viable as an authorized, multi-tenant SaaS
+for professional Wallapop PRO sellers built on the official **Wallapop Connect
+API** (Aggregator OAuth 2.0 + PKCE flow) combined with native PRO workflows
+and human-in-the-loop promotion management (Hybrid Strategy B + C + D).
+
+Why CONDITIONAL (not full GO yet):
+  1. Partner approval (`client_id` / `client_secret`), contractual terms,
+     timelines, and potential API fees are NOT self-serve and remain UNVERIFIED.
+  2. The Connect API lacks Destacados, renewal/bump, and view/favorite analytics
+     endpoints — requiring alignment with the first customer's expectations.
+  3. The first customer's 3 accounts must be verified as Wallapop PRO with
+     strictly non-overlapping inventory to comply with Dec 2026 policies.
+
+Alternative Product Opportunities (if Wallapop partner approval stalls or customer
+rejects non-Destacar/non-republish scope):
+  1. Catalog-First Multi-Marketplace SaaS (Approach F + eBay Approach A): launch
+     with eBay official API + marketplace-independent catalog, SKU control, and
+     duplicate-safe manual publishing checklists for Wallapop/Vinted/Milanuncios.
+  2. Wallapop PRO Inventory & Operations Layer (once partner-approved): pivot
+     messaging explicitly from "republish/boost bot" to "multi-account catalog,
+     stock sync, slot rotation, duplicate protection, and lead-driven boost
+     planning" (and later Transactions/Fulfillment automation).
+
+--------------------------------------------------------------------------------
+2. ACCEPTANCE CRITERIA CHECKLIST (SECTION 13)
+--------------------------------------------------------------------------------
+[PASS] Official integration options investigated (developers.wallapop.com,
+       OpenAPI specs for Items/Webhooks/Transactions, OAuth 2.0 IAM).
+[PASS] Every major capability assigned an evidence-based status
+       (`MARKETPLACE_CAPABILITIES.json`).
+[PASS] Platform restrictions clearly documented (ToS §3.1.2, §3.2.3, §8.1-8.2,
+       §9.3-9.5, Professional Annex, Dec 2026 Listing/Account/Service policies).
+[PASS] Integration approaches A–F compared across all 11 dimensions
+       (`INTEGRATION_STRATEGY_COMPARISON.json`).
+[PASS] Multi-account feasibility evaluated (Aggregator PKCE flow + Dec 2026 PRO
+       non-overlapping inventory rule + 174/5min/IP limit).
+[PASS] Preliminary scalable architecture proposed (`PRELIMINARY_ARCHITECTURE.txt`,
+       including PostgreSQL jobs vs BullMQ/Redis recommendation).
+[PASS] Infrastructure costs estimated for 1 / 10 / 100 / 1,000 customers
+       (`INFRASTRUCTURE_COST_ESTIMATES.json`).
+[PASS] Security & GDPR risks identified (`SECURITY_AND_COMPLIANCE_REVIEW.txt`
+       and `RISK_REGISTER.json`).
+[PASS] MVP scope defined as P0 / P1 / P2 / Out of Scope (`MVP_SCOPE.txt`).
+[PASS] Remaining blockers explicitly documented below and in audit/risk files.
+[PASS] Zero unauthorized marketplace operations performed.
+[PASS] Zero production implementation started; zero dependencies installed;
+       zero paid infrastructure provisioned; zero git commits created.
+
+--------------------------------------------------------------------------------
+3. DELIVERABLES INDEX (/home/huguitto/sellnoww/research/phase-0.1/)
+--------------------------------------------------------------------------------
+1. WALLAPOP_FEASIBILITY_AUDIT.txt
+2. OFFICIAL_SOURCES.json
+3. INTEGRATION_STRATEGY_COMPARISON.json
+4. MARKETPLACE_CAPABILITIES.json
+5. PRELIMINARY_ARCHITECTURE.txt
+6. SECURITY_AND_COMPLIANCE_REVIEW.txt
+7. INFRASTRUCTURE_COST_ESTIMATES.json
+8. MVP_SCOPE.txt
+9. RISK_REGISTER.json
+10. HANDOFF_0_1.txt (this file)
+
+--------------------------------------------------------------------------------
+4. CRITICAL BLOCKERS & EXACT STEPS TO RESOLVE
+--------------------------------------------------------------------------------
+Blocker 1 — Wallapop Connect Aggregator Credentials & Terms
+  Action: Submit formal SaaS Aggregator partnership inquiry to Wallapop
+          Business/PRO/Developer team describing Sellnoww's compliant use case
+          (multi-account PRO catalog, stock rotation, duplicate guardrails,
+          webhooks). Confirm:
+          - Approval process, eligibility, timeline, and SLA.
+          - Partner / API fees (if any).
+          - Refresh token actual lifetime for Aggregator flow (180d vs 14d).
+          - Whether `inactivate` -> `activate` affects ranking recency and
+            whether undocumented daily mutation caps exist.
+
+Blocker 2 — First Customer Discovery & Policy Audit
+  Action: Run structured discovery call with the initial customer confirming:
+          - Are all 3 accounts verified Wallapop PRO commercial accounts?
+          - Is inventory across the 3 accounts strictly non-overlapping?
+          - Confirm live ES/IT/PT Wallapop PRO subscription costs.
+          - Validate willingness to pay for P0 scope WITHOUT automated
+            Destacados or auto-republishing (confirm must-have vs nice-to-have).
+
+Blocker 3 — Legal & Privacy Baseline (Before Storing External Customer Data)
+  Action: Draft Terms of Service, Privacy Policy, DPA template, and Customer
+          Compliance Attestation (prohibiting duplicate listings across
+          accounts and password sharing) aligned with Wallapop's Professional
+          User Annex and GDPR (EU 2016/679).
+
+--------------------------------------------------------------------------------
+5. RECOMMENDED SCOPE FOR PHASE 0.2 (DO NOT START WITHOUT APPROVAL)
+--------------------------------------------------------------------------------
+1. Partner Outreach Kit: draft Wallapop Connect Aggregator application brief,
+   architecture/security summary, and technical Q&A sheet (UQ1–UQ5).
+2. First Customer Validation Sheet: compliance checklist (PRO status, inventory
+   overlap audit) and P0 value-proposition validation script.
+3. Detailed Technical RFC (No Production Dashboard Yet):
+   - Finalize PostgreSQL schema + RLS policies RFC (including `pg-boss`/`pgmq`
+     job schema, `oauth_credentials` envelope encryption, duplicate guardrail
+     constraints, and kill switches).
+   - Finalize TypeScript `MarketplaceAdapter` & `CapabilityManifest` contract
+     RFC + `DryRunWallapopAdapter` test plan (including `warranty_months`
+     support ahead of the 2027-01-14 deprecation).
+4. Optional (ONLY if customer approves Approach F / Catalog-first pivot):
+   plan thin Phase 1 repository & CI scaffold.
+
+--------------------------------------------------------------------------------
+6. EXPLICIT DECISIONS REQUIRED FROM HUMAN OWNER
+--------------------------------------------------------------------------------
+[DECISION 1] Approve proceeding with **Hybrid Strategy B + C + D** (authorized
+             Wallapop Connect API + PRO workflows + human-in-the-loop
+             Destacados) and confirm hard ban on scraping/bots/password sharing.
+[DECISION 2] Authorize outreach to Wallapop Partner/PRO team to request
+             Aggregator credentials and resolve UQ1–UQ5.
+[DECISION 3] Confirm decision on first-customer alignment: validate P0 scope
+             (no auto-Destacados / no auto-republish) before committing to build,
+             OR authorize Catalog-first fallback (Approach F) + eBay (#2).
+[DECISION 4] Approve the minimum viable stack recommendation (Next.js +
+             Supabase EU + Docker Node.js worker on Hetzner CX22 + PostgreSQL
+             jobs via `pg-boss`/`pgmq`, deferring BullMQ + Redis to ~100
+             customers).
+[DECISION 5] Explicitly authorize starting Phase 0.2 (and confirm scope).
+
+STATUS: PAUSED awaiting explicit human approval. Do NOT begin Phase 0.2.
+================================================================================
+END OF HANDOFF_0_1.txt
+================================================================================

@@ -1,0 +1,119 @@
+{
+  "phase": "1.0",
+  "project": "Sellnoww (sellnoww.com)",
+  "validation_date": "2026-12-27",
+  "verdict": "READY FOR REVIEW",
+  "environment": {
+    "python_version": "3.12.3",
+    "sqlite_version": "3.45.1",
+    "os": "Linux 6.18.58.1-microsoft-standard-WSL2 (x86_64)",
+    "timezone_check": "Europe/Madrid OK"
+  },
+  "checks": [
+    {
+      "name": "editable_package_install",
+      "command": ".venv/bin/python -m pip install -e \".[dev]\"",
+      "exit_code": 0,
+      "result": "PASS",
+      "summary": "Installed sellnoww==0.1.0 with pydantic==2.14.4, pytest==8.4.2, ruff==0.17.8 and exported requirements-lock.txt."
+    },
+    {
+      "name": "ruff_lint",
+      "command": ".venv/bin/ruff check src tests",
+      "exit_code": 0,
+      "result": "PASS",
+      "summary": "All checks passed!"
+    },
+    {
+      "name": "ruff_format_check",
+      "command": ".venv/bin/ruff format --check src tests",
+      "exit_code": 0,
+      "result": "PASS",
+      "summary": "27 files already formatted"
+    },
+    {
+      "name": "pytest_suite",
+      "command": ".venv/bin/pytest -v",
+      "exit_code": 0,
+      "result": "PASS",
+      "summary": "38 passed in 0.32s"
+    },
+    {
+      "name": "cli_help",
+      "command": ".venv/bin/python -m sellnoww --help",
+      "exit_code": 0,
+      "result": "PASS"
+    },
+    {
+      "name": "cli_version",
+      "command": ".venv/bin/python -m sellnoww --version",
+      "exit_code": 0,
+      "result": "PASS",
+      "summary": "sellnoww 0.1.0"
+    },
+    {
+      "name": "cli_init_first_run",
+      "command": ".venv/bin/python -m sellnoww init",
+      "exit_code": 0,
+      "result": "PASS",
+      "summary": "Applied migration ['0001_initial'], created data/log dirs with 0o700 mode."
+    },
+    {
+      "name": "cli_init_second_run_idempotent",
+      "command": ".venv/bin/python -m sellnoww init",
+      "exit_code": 0,
+      "result": "PASS",
+      "summary": "Applied now: none (already up to date)."
+    },
+    {
+      "name": "cli_doctor",
+      "command": ".venv/bin/python -m sellnoww doctor",
+      "exit_code": 0,
+      "result": "PASS",
+      "summary": "10 PASS, 2 NOT CHECKED (cloud_billing, real_marketplace_authorization), 0 WARNING, 0 FAIL."
+    },
+    {
+      "name": "cli_status_pre_and_post_dry_run",
+      "command": ".venv/bin/python -m sellnoww status",
+      "exit_code": 0,
+      "result": "PASS",
+      "summary": "Transitioned cleanly from accounts=0, executions=0 to accounts=1, executions=1 after dry-run."
+    },
+    {
+      "name": "cli_dry_run",
+      "command": ".venv/bin/python -m sellnoww dry-run",
+      "exit_code": 0,
+      "result": "PASS",
+      "summary": "Recorded [SIMULATED] execution id=b8a430c2-ec09-44ef-9ddc-a398081269b2 without external calls."
+    },
+    {
+      "name": "cli_unavailable_real_adapter_negative",
+      "command": "SELLNOWW_ADAPTER=wallapop .venv/bin/python -m sellnoww status",
+      "exit_code": 7,
+      "result": "PASS",
+      "summary": "Failed safely with ERROR [MARKETPLACE_AUTHORIZATION_UNAVAILABLE]."
+    }
+  ],
+  "acceptance_criteria": {
+    "1_package_installs": "PASS",
+    "2_initial_cli_commands_work": "PASS",
+    "3_runtime_dirs_initialize": "PASS",
+    "4_sqlite_initializes": "PASS",
+    "5_repeated_init_safe": "PASS",
+    "6_migrations_tracked": "PASS",
+    "7_domain_models_validate": "PASS",
+    "8_marketplace_capabilities_explicit": "PASS",
+    "9_unsupported_ops_fail_safely": "PASS",
+    "10_mock_works_offline": "PASS",
+    "11_dry_run_default_enabled": "PASS",
+    "12_all_tests_pass": "PASS (38 passed in 0.32s)",
+    "13_ruff_lint_passes": "PASS",
+    "14_ruff_format_passes": "PASS",
+    "15_no_secrets_committed": "PASS",
+    "16_previous_research_untouched": "PASS (phase-0.1: 10, phase-0.2: 14, phase-0.3: 6)",
+    "17_no_paid_resources_created": "PASS",
+    "18_no_real_marketplace_ops": "PASS",
+    "19_no_production_deployment": "PASS",
+    "20_ready_for_phase_1_1": "PASS"
+  }
+}

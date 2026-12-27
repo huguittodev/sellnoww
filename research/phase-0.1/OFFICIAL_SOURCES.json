@@ -1,0 +1,432 @@
+{
+  "audit_date": "2026-12-27",
+  "project": "Sellnoww (sellnoww.com)",
+  "phase": "0.1",
+  "note": "Primary official sources were directly accessed and verified on 2026-12-27. Secondary ecosystem sources are explicitly separated and must not be treated as authoritative contractual or pricing terms.",
+  "primary_official_sources": [
+    {
+      "id": "WP-DEV-01",
+      "category": "developer_portal",
+      "title": "Wallapop Connect API - Introduction",
+      "url": "https://developers.wallapop.com/intro",
+      "access_date": "2026-12-27",
+      "last_updated": null,
+      "verification_method": "direct_http_fetch",
+      "status": "VERIFIED",
+      "key_findings": "Confirms official Wallapop Connect API exists for third-party integrators and professional sellers to publish items, manage sales, and track transactions."
+    },
+    {
+      "id": "WP-DEV-02",
+      "category": "developer_portal",
+      "title": "Authentication and Authorization Guide (OAuth 2.0 + PKCE)",
+      "url": "https://developers.wallapop.com/pages/api-essentials/auth",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-09",
+      "verification_method": "direct_http_fetch",
+      "status": "VERIFIED",
+      "key_findings": "Explicitly documents Aggregator flow (OAuth 2.0 Authorization Code + PKCE S256) for SaaS integrating multiple end-user accounts. Single client_id/client_secret; no extra OAuth scopes; rotating refresh token."
+    },
+    {
+      "id": "WP-DEV-03",
+      "category": "developer_portal",
+      "title": "Direct Integrator Authentication",
+      "url": "https://developers.wallapop.com/pages/api-essentials/direct-integrator-auth",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-09",
+      "verification_method": "direct_http_fetch",
+      "status": "VERIFIED",
+      "key_findings": "Single-account hosted-portal flow for direct commercial subscribers (not for multi-tenant SaaS). Access token TTL = 5 min (300s). Strict single-use refresh token rotation with reuse detection (400 invalid_grant revokes entire session). Note: table lists refresh_expires_in = 14 days, conflicting with 180 days in quickstart/faq."
+    },
+    {
+      "id": "WP-DEV-04",
+      "category": "developer_portal",
+      "title": "Quickstart Guide (Aggregator Flow)",
+      "url": "https://developers.wallapop.com/pages/guides/quickstart",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-09",
+      "verification_method": "direct_http_fetch",
+      "status": "VERIFIED",
+      "key_findings": "Requires onboarding-provided client_id, client_secret, and hosted redirect_uri. States access_token valid 5 min and refresh_token valid 180 days."
+    },
+    {
+      "id": "WP-DEV-05",
+      "category": "developer_portal",
+      "title": "API Essentials - Resources Overview",
+      "url": "https://developers.wallapop.com/pages/api-essentials/resources",
+      "access_date": "2026-12-27",
+      "last_updated": null,
+      "verification_method": "direct_http_fetch",
+      "status": "VERIFIED",
+      "key_findings": "Defines API 'user' as a professional seller; 800+ hierarchical categories; category-specific attributes; transactions and webhooks overview."
+    },
+    {
+      "id": "WP-DEV-06",
+      "category": "developer_portal",
+      "title": "Publishing Items & Subscription Limits",
+      "url": "https://developers.wallapop.com/pages/api-essentials/publishing-items",
+      "access_date": "2026-12-27",
+      "last_updated": "2025-12",
+      "verification_method": "direct_http_fetch",
+      "status": "VERIFIED",
+      "key_findings": "Documents Active vs Inactive items, Wallapop PRO subscription limits, Inventory Rotation, and SKU linkage via external_id (all categories) and license_plate (cars)."
+    },
+    {
+      "id": "WP-DEV-07",
+      "category": "developer_portal",
+      "title": "Listing Guide",
+      "url": "https://developers.wallapop.com/pages/guides/listing",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-07",
+      "verification_method": "direct_http_fetch",
+      "status": "VERIFIED",
+      "key_findings": "Documents step-by-step category/attribute lookup, publishing, image ordering, cursor pagination (since), ITEM_INACTIVATED webhook, and Stock Rotation via /inactivate and /activate (requires Wallapop PRO)."
+    },
+    {
+      "id": "WP-DEV-08",
+      "category": "developer_portal",
+      "title": "Rate Limits",
+      "url": "https://developers.wallapop.com/pages/api-essentials/rate-limits",
+      "access_date": "2026-12-27",
+      "last_updated": null,
+      "verification_method": "direct_http_fetch",
+      "status": "VERIFIED",
+      "key_findings": "OAuth 2.0 /token endpoints: 174 requests per 5 minutes enforced per Source IP address. Global authenticated API limit: 36 requests per second per seller."
+    },
+    {
+      "id": "WP-DEV-09",
+      "category": "developer_portal",
+      "title": "API Testing Policy",
+      "url": "https://developers.wallapop.com/pages/api-essentials/testing-policy",
+      "access_date": "2026-12-27",
+      "last_updated": null,
+      "verification_method": "direct_http_fetch",
+      "status": "VERIFIED",
+      "key_findings": "No sandbox/testing environment exists. All testing is performed in production."
+    },
+    {
+      "id": "WP-DEV-10",
+      "category": "developer_portal",
+      "title": "Frequently Asked Questions (FAQ)",
+      "url": "https://developers.wallapop.com/pages/api-essentials/faq",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-09",
+      "verification_method": "direct_http_fetch",
+      "status": "VERIFIED",
+      "key_findings": "Single client_id/client_secret across all customer accounts; permits secure DB/secrets-manager storage for background apps; User-Agent required on /token; webhook query-param multi-publisher routing; 180-day refresh token statement."
+    },
+    {
+      "id": "WP-DEV-11",
+      "category": "developer_portal",
+      "title": "API Updates & Changelog",
+      "url": "https://developers.wallapop.com/pages/updates",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-12",
+      "verification_method": "direct_http_fetch",
+      "status": "VERIFIED",
+      "key_findings": "Confirms active API development: Dec 2026 added PUT /items/{id}/stock & EV/warranty vehicle attributes (warranty deprecated Jan 14, 2027); Sep 2026 Direct Integrator Auth; Jul 2026 GET /items/limits; Dec 2025 GET /items/inactive."
+    },
+    {
+      "id": "WP-SPEC-01",
+      "category": "openapi_spec",
+      "title": "Items Connect API OpenAPI Specification (v0.0.1)",
+      "url": "https://developers.wallapop.com/_bundle/apis/items.json",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-12",
+      "verification_method": "direct_http_fetch",
+      "status": "VERIFIED",
+      "key_findings": "17 paths for item CRUD, images, sold, activate, inactivate, stock (capped at 200), reserve/unreserve, categories, attributes, limits, inactive. Zero endpoints/fields for Destacados/boosts, renewal/bump, or analytics."
+    },
+    {
+      "id": "WP-SPEC-02",
+      "category": "openapi_spec",
+      "title": "Webhooks Connect API Catalog & Specification",
+      "url": "https://developers.wallapop.com/apis/webhooks",
+      "access_date": "2026-12-27",
+      "last_updated": null,
+      "verification_method": "direct_http_fetch",
+      "status": "VERIFIED",
+      "key_findings": "5 endpoints (POST/GET/PUT/DELETE/PATCH token). Signed with X-Wallapop-Signature & X-Wallapop-Timestamp. 5s 2xx SLA; 24h retry on 408/429/5xx, 30s on other 4xx, 1h on DNS error. 18 event types including ITEM_LISTED, ITEM_INACTIVATED, ITEM_BANNED, ITEM_OUT_OF_STOCK, SALE_COMPLETED, CHAT_LEAD_CREATED."
+    },
+    {
+      "id": "WP-SPEC-03",
+      "category": "openapi_spec",
+      "title": "Transactions Connect API Catalog & Specification (v0.0.1)",
+      "url": "https://developers.wallapop.com/apis/delivery",
+      "access_date": "2026-12-27",
+      "last_updated": null,
+      "verification_method": "direct_http_fetch",
+      "status": "VERIFIED",
+      "key_findings": "9 endpoints for pending shipping requests, accepting home-pickup or post-office drop-off, tracking registration, dispute lookup, and delivery status updates."
+    },
+    {
+      "id": "WP-SPEC-04",
+      "category": "oauth_server",
+      "title": "Wallapop Connect OAuth 2.0 IAM Issuer (Keycloak)",
+      "url": "https://iam.wallapop.com/realms/wallapop-connect",
+      "access_date": "2026-12-27",
+      "last_updated": null,
+      "verification_method": "referenced_in_official_openapi",
+      "status": "VERIFIED",
+      "key_findings": "Issuer URI documented in auth.yaml OpenAPI code samples; /protocol/openid-connect/auth and /protocol/openid-connect/token endpoints."
+    },
+    {
+      "id": "WP-LEGAL-01",
+      "category": "legal_terms",
+      "title": "Wallapop Condiciones de uso (Terms of Use & Professional User Annex)",
+      "url": "https://about.wallapop.com/condiciones-de-uso/",
+      "access_date": "2026-12-27",
+      "last_updated": "2026",
+      "verification_method": "direct_http_fetch",
+      "status": "VERIFIED",
+      "key_findings": "§3.1.2 bans bots/external software unless authorized, bans scraping/robots, restricts commercial use to Professional Users. §3.2.3 2-month expiration. §8.1 DSA search ranking factors. §9.3-9.5 Destacados non-transferable & forfeited on delete/sold. Professional Annex bans scraping/DB enrichment, requires GDPR compliance & indemnification, and sets 30-day termination notice (§4.2)."
+    },
+    {
+      "id": "WP-LEGAL-02",
+      "category": "legal_policies",
+      "title": "Políticas de Wallapop (Policies Hub)",
+      "url": "https://about.wallapop.com/politicas-de-wallapop/",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-12",
+      "verification_method": "direct_http_fetch",
+      "status": "VERIFIED",
+      "key_findings": "Current policy framework updated December 2026 (replacing legacy Help Center policy articles as of 2026-12-16)."
+    },
+    {
+      "id": "WP-LEGAL-03",
+      "category": "legal_policies",
+      "title": "Política de estándares de anuncio (Listing Standards Policy)",
+      "url": "https://about.wallapop.com/politica-de-estandares-de-anuncio/",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-12",
+      "verification_method": "direct_http_fetch",
+      "status": "VERIFIED",
+      "key_findings": "Prohibits third-party/supplier/web-scraped images without rights, promotional non-item ads, and duplicate listings (same product active >1x, across categories, or simultaneous multiple units without PRO)."
+    },
+    {
+      "id": "WP-LEGAL-04",
+      "category": "legal_policies",
+      "title": "Política del uso indebido de la cuenta (Account Misuse Policy)",
+      "url": "https://about.wallapop.com/politica-del-uso-indebido-de-la-cuenta/",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-12",
+      "verification_method": "direct_http_fetch",
+      "status": "VERIFIED",
+      "key_findings": "Standard users may be suspended on secondary accounts. Verified professional users MAY hold >1 account strictly on condition they do NOT publish the same listings on both accounts."
+    },
+    {
+      "id": "WP-LEGAL-05",
+      "category": "legal_policies",
+      "title": "Política de uso contrario a la finalidad del servicio (Service Misuse Policy)",
+      "url": "https://about.wallapop.com/politica-de-uso-contrario-a-la-finalidad-del-servicio/",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-12",
+      "verification_method": "direct_http_fetch",
+      "status": "VERIFIED",
+      "key_findings": "Prohibits spam (repetitive/massive publishing or messaging without genuine sale intent) and abuse of promotions."
+    },
+    {
+      "id": "WP-HELP-01",
+      "category": "help_center",
+      "title": "Contenido recomendado en Wallapop (DSA Recommendation Parameters)",
+      "url": "https://ayuda.wallapop.com/hc/es-es/articles/38292492360849-Contenido-recomendado-en-Wallapop",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-12-24",
+      "verification_method": "direct_http_fetch",
+      "status": "VERIFIED",
+      "key_findings": "Discloses 7 home-feed ranking parameters: publication date, popularity (clicks/favorites/chats), buyer prior activity, seller ratings/stars/reports, geographic proximity, shipping availability, and active Visibility Services."
+    },
+    {
+      "id": "WP-HELP-02",
+      "category": "help_center",
+      "title": "Producto caducado",
+      "url": "https://ayuda.wallapop.com/hc/es-es/articles/360011155498-Producto-caducado",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-12-26",
+      "verification_method": "direct_http_fetch",
+      "status": "VERIFIED",
+      "key_findings": "Standard listings expire every 2 months; active Destacado, active PRO subscription, or active Wallapop Envíos transaction exempts item from expiration."
+    },
+    {
+      "id": "WP-HELP-03",
+      "category": "help_center",
+      "title": "Cómo destacar",
+      "url": "https://ayuda.wallapop.com/hc/es-es/articles/360002041777-C%C3%B3mo-destacar",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-12-26",
+      "verification_method": "direct_http_fetch",
+      "status": "VERIFIED",
+      "key_findings": "Manual app/web workflow for applying paid Destacados."
+    },
+    {
+      "id": "WP-HELP-04",
+      "category": "help_center",
+      "title": "Destacados gratis todos los meses en Multicategoría y Servicios y Empleo",
+      "url": "https://ayuda.wallapop.com/hc/es-es/articles/4420915978001-Destacados-gratis-todos-los-meses-en-Multicategor%C3%ADa-y-Servicios-y-Empleo",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-12-25",
+      "verification_method": "direct_http_fetch",
+      "status": "VERIFIED",
+      "key_findings": "Confirms monthly included free Destacados in PRO Multicategoría and Services & Employment subscriptions, applied manually via Sales screen."
+    },
+    {
+      "id": "WP-HELP-05",
+      "category": "help_center",
+      "title": "Activación y desactivación de productos",
+      "url": "https://ayuda.wallapop.com/hc/es-es/articles/23521878501137-Activaci%C3%B3n-y-desactivaci%C3%B3n-de-productos",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-12-27",
+      "verification_method": "direct_http_fetch",
+      "status": "VERIFIED",
+      "key_findings": "Confirms bulk activation/deactivation feature for PRO catalogs."
+    },
+    {
+      "id": "WP-HELP-06",
+      "category": "help_center",
+      "title": "Tus productos no caducarán (PRO)",
+      "url": "https://ayuda.wallapop.com/hc/es-es/articles/23522517824017-Tus-productos-no-caducar%C3%A1n",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-12-27",
+      "verification_method": "direct_http_fetch",
+      "status": "VERIFIED",
+      "key_findings": "Confirms PRO listings do not expire while subscription is active."
+    },
+    {
+      "id": "WP-HELP-07",
+      "category": "help_center",
+      "title": "Añade stock a tus artículos (PRO)",
+      "url": "https://ayuda.wallapop.com/hc/es-es/articles/24311666443025-A%C3%B1ade-stock-a-tus-art%C3%ADculos",
+      "access_date": "2026-12-27",
+      "last_updated": null,
+      "verification_method": "referenced_in_official_openapi",
+      "status": "VERIFIED",
+      "key_findings": "Confirms multi-unit stock management for PRO listings."
+    },
+    {
+      "id": "WP-HELP-08",
+      "category": "help_center",
+      "title": "Muestra descuentos en tus productos (PRO)",
+      "url": "https://ayuda.wallapop.com/hc/es-es/articles/12632401453585-Muestra-descuentos-en-tus-productos",
+      "access_date": "2026-12-27",
+      "last_updated": null,
+      "verification_method": "referenced_in_official_openapi",
+      "status": "VERIFIED",
+      "key_findings": "Confirms display discount capability referenced by show_discount in PUT /items/{itemId}."
+    },
+    {
+      "id": "WP-HELP-09",
+      "category": "help_center",
+      "title": "Límite de publicación aumentado (PRO)",
+      "url": "https://ayuda.wallapop.com/hc/es-es/articles/23540634349201-L%C3%ADmite-de-publicaci%C3%B3n-aumentado",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-12-27",
+      "verification_method": "direct_http_fetch",
+      "status": "VERIFIED",
+      "key_findings": "Confirms PRO plans expand active listing slot quotas."
+    },
+    {
+      "id": "WP-HELP-10",
+      "category": "help_center",
+      "title": "A qué nos referimos cuando decimos... (Glossary - Anuncio duplicado)",
+      "url": "https://ayuda.wallapop.com/hc/es-es/articles/13352691931025-A-qu%C3%A9-nos-referimos-cuando-decimos",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-12-27",
+      "verification_method": "direct_http_fetch",
+      "status": "VERIFIED",
+      "key_findings": "Defines duplicate listing as spam and specifies the newest repeated publication is deleted."
+    },
+    {
+      "id": "MP-EBAY-01",
+      "category": "future_marketplace_official",
+      "title": "eBay Developers Program",
+      "url": "https://developer.ebay.com/",
+      "access_date": "2026-12-27",
+      "last_updated": null,
+      "verification_method": "search_summary",
+      "status": "VERIFIED",
+      "key_findings": "Mature open developer program with OAuth 2.0 REST Sell APIs (Inventory, Offer, Fulfillment, Account, Finances)."
+    }
+  ],
+  "secondary_ecosystem_and_pricing_sources": [
+    {
+      "id": "SEC-WALLA-01",
+      "category": "ecosystem_indicative_pricing",
+      "title": "Wallapop PRO Multicategoría indicative tier pricing (search summary)",
+      "url": "https://pro.wallapop.com",
+      "access_date": "2026-12-27",
+      "status": "UNVERIFIED",
+      "key_findings": "Secondary search summaries reference Plan 200 (~EUR 45/mo, ~5 monthly Destacados) and Plan 400 (~EUR 68/mo, ~8 monthly Destacados). Automated curl redirected to uk.wallapop.com (geo-redirect); exact current ES/IT/PT pricing MUST be verified manually in browser during Phase 0.2."
+    },
+    {
+      "id": "SEC-WALLA-02",
+      "category": "ecosystem_integrators",
+      "title": "Third-party Wallapop PRO integrator references (Portal Hero, BtoMarket, Ruit, RodaraConnect)",
+      "url": null,
+      "access_date": "2026-12-27",
+      "status": "UNVERIFIED",
+      "key_findings": "Public web summaries indicate third-party middleware vendors offer Wallapop Connect API integrations for Wallapop PRO Comercial accounts (noting todopro@wallapop.com as a referenced commercial contact — verify directly with Wallapop before sending sensitive info)."
+    },
+    {
+      "id": "SEC-INFRA-01",
+      "category": "vendor_pricing",
+      "title": "Vercel Pricing",
+      "url": "https://vercel.com/pricing",
+      "access_date": "2026-12-27",
+      "status": "VERIFIED_INDICATIVE",
+      "key_findings": "Pro plan $20/mo per deploying seat including $20 usage credit; overages billed on-demand."
+    },
+    {
+      "id": "SEC-INFRA-02",
+      "category": "vendor_pricing",
+      "title": "Supabase Pricing",
+      "url": "https://supabase.com/pricing",
+      "access_date": "2026-12-27",
+      "status": "VERIFIED_INDICATIVE",
+      "key_findings": "Pro plan $25/mo per org including $10 compute credit (Micro instance), 100k MAU, 8 GB DB, 250 GB egress, 100 GB storage, 7-day daily backups."
+    },
+    {
+      "id": "SEC-INFRA-03",
+      "category": "vendor_pricing",
+      "title": "Resend Pricing",
+      "url": "https://resend.com/pricing",
+      "access_date": "2026-12-27",
+      "status": "VERIFIED_INDICATIVE",
+      "key_findings": "Free tier $0 (3,000 emails/mo, 100/day); Pro $20/mo (50,000 emails/mo)."
+    },
+    {
+      "id": "SEC-INFRA-04",
+      "category": "vendor_pricing",
+      "title": "Upstash Redis Pricing",
+      "url": "https://upstash.com/pricing",
+      "access_date": "2026-12-27",
+      "status": "VERIFIED_INDICATIVE",
+      "key_findings": "Free tier (500k cmds/mo); PAYG $0.20 per 100k cmds + $0.25/GB storage; fixed plans available for BullMQ/high throughput."
+    },
+    {
+      "id": "SEC-INFRA-05",
+      "category": "vendor_pricing",
+      "title": "Hetzner Cloud CX22 VPS (indicative EU pricing)",
+      "url": "https://www.hetzner.com/cloud/",
+      "access_date": "2026-12-27",
+      "status": "VERIFIED_INDICATIVE",
+      "key_findings": "CX22 (2 vCPU, 4 GB RAM, 40 GB NVMe, EU): ~EUR 4.49/mo excl. VAT (approx $5/mo)."
+    },
+    {
+      "id": "SEC-INFRA-06",
+      "category": "vendor_pricing",
+      "title": "Sentry Pricing",
+      "url": "https://sentry.io/pricing/",
+      "access_date": "2026-12-27",
+      "status": "VERIFIED_INDICATIVE",
+      "key_findings": "Developer free ($0, 5k errors/mo); Team ~$26-$29/mo; Business ~$80-$89/mo."
+    },
+    {
+      "id": "SEC-INFRA-07",
+      "category": "vendor_pricing",
+      "title": "Stripe Standard Processing Fees",
+      "url": "https://stripe.com/pricing",
+      "access_date": "2026-12-27",
+      "status": "VERIFIED_INDICATIVE",
+      "key_findings": "US domestic cards: 2.9% + $0.30. EU/EEA domestic card pricing typically lower (~1.5% + EUR 0.25; confirm exact account rate)."
+    }
+  ]
+}

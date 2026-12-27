@@ -1,0 +1,219 @@
+================================================================================
+SELLNOWW — PHASE 0.1: SECURITY & COMPLIANCE REVIEW
+Preliminary Threat Model, Security Controls & GDPR Assessment
+================================================================================
+Project:     Sellnoww (sellnoww.com)
+Phase:       0.1 — Security Requirements Only (No Code Implemented)
+Date:        2026-12-27
+
+--------------------------------------------------------------------------------
+1. TENANT ISOLATION (MULTI-TENANCY)
+--------------------------------------------------------------------------------
+- Enable PostgreSQL Row Level Security (RLS) on 100% of tenant-owned tables.
+  Deny by default (zero access when no policy matches).
+- Include `org_id uuid NOT NULL` on every tenant table with a B-tree index.
+- Author RLS policies using `(select auth.uid())` subselect caching and verify
+  membership in `org_memberships` for the requested `org_id`.
+- NEVER expose `SUPABASE_SERVICE_ROLE_KEY` to browser/client bundles or Next.js
+  `NEXT_PUBLIC_*` environment variables.
+- Automated RLS integration tests must execute before every release confirming
+  User A (Org A) cannot read, update, or delete any row belonging to Org B.
+- Background workers operate with explicit tenant context: every job payload
+  carries `{ org_id, account_id }`, verified against `marketplace_accounts`
+  ownership before executing any adapter call.
+
+--------------------------------------------------------------------------------
+2. AUTHENTICATION & AUTHORIZATION (RBAC)
+--------------------------------------------------------------------------------
+- Primary auth: Supabase Auth (email/password or magic link, secure HttpOnly
+  SameSite=Lax cookies via SSR adapter).
+- Mandatory MFA (TOTP) for `owner`, `admin`, and `super_admin` roles.
+- Role-Based Access Control matrix:
+  * viewer:      Read catalog, listings, tasks, audit summary. No mutations.
+  * operator:    Edit drafts, execute approved sync/rotation, complete tasks.
+                 Cannot connect/disconnect accounts or change billing/roles.
+  * admin:       Connect/disconnect marketplace accounts, configure rotation
+                 rules, manage catalog/operators, pause org kill switch.
+  * owner:       Full org control including Stripe billing, member deletion,
+                 org export/erasure.
+  * super_admin: Internal Sellnoww platform ops ONLY. Zero standing read access
+                 to customer OAuth tokens. Break-glass org access requires MFA,
+                 written ticket ID + reason, time-boxed expiry, and immutable
+                 entry in `super_admin_access_logs` visible to the org owner.
+
+--------------------------------------------------------------------------------
+3. SECURE TOKEN STORAGE, ENVELOPE ENCRYPTION & SECRET MANAGEMENT
+--------------------------------------------------------------------------------
+- Strictly ZERO collection or storage of customer Wallapop passwords, 2FA
+  codes, or browser session cookies (violates ToS §3.1.2 & project guardrails).
+- Only store authorized OAuth 2.0 tokens (`access_token`, `refresh_token`) and
+  per-account webhook signing secrets.
+- Envelope encryption at application/worker layer BEFORE writing to Postgres:
+  * Algorithm: AES-256-GCM (authenticated encryption, random 96-bit IV per write,
+    AAD binding ciphertext to `{ org_id, account_id, token_type }`).
+  * Data Encryption Key (DEK): Unique per credential row/org, encrypted with
+    a master Key Encryption Key (KEK).
+  * KEK: Stored exclusively in external KMS / secrets manager (e.g., AWS KMS,
+    GCP Cloud KMS, Infisical, or Doppler — NOT hardcoded in `.env` committed to
+    git or stored in PostgreSQL).
+  * Support `key_version` column for zero-downtime key rotation.
+- Access control: `oauth_credentials` table has ZERO `anon`/`authenticated` RLS
+  policies; accessible strictly to the server-side `TokenManager` role.
+- Secret redaction: Structured logging (Pino/Winston) and Sentry `beforeSend`
+  scrub `Authorization`, `Cookie`, `access_token`, `refresh_token`,
+  `client_secret`, `X-Wallapop-Signature`, and webhook tokens automatically.
+- Separate credentials per environment (dev / staging / prod) — noting Wallapop
+  itself has NO sandbox, so staging uses `DryRunWallapopAdapter`.
+
+--------------------------------------------------------------------------------
+4. TOKEN EXPIRATION, ROTATION & REVOCATION
+--------------------------------------------------------------------------------
+- Wallapop Connect tokens:
+  * `access_token`: 5 minutes (`expires_in: 300`).
+  * `refresh_token`: single-use rotating token (reusing a rotated token returns
+    `400 invalid_grant` and REVOKES the entire account session).
+  * TTL discrepancy (180d vs 14d) MUST be confirmed in Phase 0.2; design alerts
+    for approaching expiry regardless of exact TTL.
+- Strict serialized refresh lock (`SELECT ... FOR UPDATE` on
+  `oauth_credentials` row) + atomic DB commit BEFORE returning tokens.
+- On `invalid_grant` or `401` after refresh:
+  * Immediately transition account to `needs_reauth`.
+  * Pause all queued automation jobs for that account.
+  * Notify org admins/owners via in-app banner + Resend email.
+  * Do NOT retry refreshing with the invalidated token.
+- Proactive re-auth reminder 7 days before `refresh_expires_at`.
+
+--------------------------------------------------------------------------------
+5. AUDIT LOGS & DATA RETENTION
+--------------------------------------------------------------------------------
+- Append-only `operation_audit_logs` table (no UPDATE/DELETE grants for app
+  roles) recording every external API mutation, auth/connect/disconnect event,
+  RBAC change, kill-switch toggle, and super-admin break-glass event.
+- Log fields: timestamp, org_id, actor_type, actor_id, account_id, action,
+  target_id, idempotency_key, non-sensitive summary, result_status, error_code.
+- Proposed baseline retention policy (confirm with legal counsel before launch):
+  * `operation_audit_logs`: 24 months (or longer if legally required).
+  * `webhook_inbox` raw payloads: 30–90 days after processing (strip buyer PII
+    immediately after order sync).
+  * Deleted catalog media: 30 days soft-delete, then hard-delete from storage.
+  * Disconnected account tokens: **immediate cryptographic wipe** (`NULL` +
+    overwrite ciphertext).
+  * Cancelled organization data: 30-day grace/export window, then purge (except
+    statutory billing/tax records).
+
+--------------------------------------------------------------------------------
+6. ACCOUNT DISCONNECTION FLOW
+--------------------------------------------------------------------------------
+When an org admin disconnects a marketplace account:
+1. Immediately flip `automation_enabled = false` and `status = 'disconnected'`.
+2. Cancel all pending/scheduled jobs for that `account_id`.
+3. Best-effort call `DELETE /webhooks/{webhookId}` on Wallapop (if token valid)
+   and rotate/invalidate the local `webhook_route_token`.
+4. Cryptographically wipe `ciphertext_access_token`, `ciphertext_refresh_token`,
+   and `encrypted_dek` in `oauth_credentials`.
+5. Keep historical `channel_listings` snapshot (detached, read-only) and audit
+   trail unless user requests full erasure (GDPR Art. 17).
+6. Instruct user they can also revoke Sellnoww access directly on Wallapop.
+
+--------------------------------------------------------------------------------
+7. GDPR COMPLIANCE CONSIDERATIONS (EU 2016/679)
+--------------------------------------------------------------------------------
+- Data Roles:
+  * For customer org/user account data: Sellnoww is **Data Controller**.
+  * For seller catalog & any buyer/shipping data processed on behalf of the
+    seller via Wallapop Transactions API: Sellnoww is **Data Processor**, and
+    the customer is **Data Controller** (explicitly mirrored by Wallapop's
+    Professional User Annex, which places GDPR controller liability on the
+    Professional User).
+  * Requires a published **Data Processing Agreement (DPA)** before onboarding
+    external paying customers.
+- Data Minimization (CRITICAL for Wallapop Transactions/Disputes API):
+  * Do NOT persistently store buyer full addresses, phone numbers, or personal
+    names beyond what is strictly required for active fulfillment workflow.
+  * Never reuse, aggregate, cross-reference, or enrich Wallapop-derived data
+    across customers or for third-party databases (explicitly prohibited by
+    Wallapop's Professional User Annex!).
+- Data Residency: Host Supabase PostgreSQL, Storage, and Hetzner VPS workers
+  in the **EU** (e.g., Frankfurt / Falkenstein / Nuremberg). Disclose any US
+  subprocessors (Vercel, Resend, Stripe, Sentry) and execute SCCs/DPF-verified
+  DPAs.
+- Data Subject Rights: Provide self-service data export (JSON/CSV) and account/
+  org erasure workflows (Art. 15, 17, 20).
+
+--------------------------------------------------------------------------------
+8. BACKGROUND WORKER PERMISSIONS & LEAST PRIVILEGE
+--------------------------------------------------------------------------------
+- Use dedicated PostgreSQL role(s) for workers — NOT `postgres` superuser.
+- Split permissions conceptually:
+  * `token_manager_role`: only role permitted to read/write `oauth_credentials`.
+  * `worker_role`: reads/writes jobs, channel_listings, audit logs, tasks.
+- Worker VPS hardening:
+  * Firewall: deny all inbound ports except SSH via key-only / WireGuard VPN
+    (workers pull jobs outbound — no public HTTP port required on MVP VPS).
+  * Non-root Docker user, read-only container rootfs where possible, pinned
+    base image digests, automated OS security updates.
+
+--------------------------------------------------------------------------------
+9. IDEMPOTENCY, DUPLICATE PREVENTION & SAFE RETRIES
+--------------------------------------------------------------------------------
+- Idempotency keys: Every mutating job carries a deterministic
+  `idempotency_key` (e.g., `create:{account_id}:{catalog_item_id}:v1`,
+  `stock:{listing_id}:{target_qty}:{epoch_bucket}`).
+- Pre-create reconciliation: Before calling `POST /items`, search local
+  `channel_listings` and (when uncertain after network timeout) list/reconcile
+  Wallapop items by `external_id` to prevent accidental duplicate listings.
+- Cross-Account Duplicate Guardrail (Policy-Safety Invariant):
+  * Block publishing an item if the same `catalog_item_id` OR matching
+    normalized `content_fingerprint_hash` (title + description + image hashes)
+    is already active/pending on another Wallapop account within the same org.
+  * Return `POLICY_GUARDRAIL_BLOCKED` and log the attempt.
+- Safe retries:
+  * Retry ONLY transient failures: HTTP `429`, `408`, `5xx`, network timeouts.
+  * Exponential backoff with full jitter; respect `Retry-After`.
+  * Max attempts (e.g., 5), then route to Dead-Letter Queue (DLQ) + create
+    `operator_task` alert.
+  * NEVER auto-retry: `400` validation errors, `403`, `invalid_grant`,
+    `ITEM_IN_ACTIVE_TRANSACTION`, `POLICY_GUARDRAIL_BLOCKED`, or
+    `CAPABILITY_UNSUPPORTED`.
+- Destacado forfeiture protection:
+  * Block or require typed explicit confirmation before calling
+    `DELETE /items/{id}` or `PUT /items/{id}/sold` on any listing marked with
+    `manual_boost_active_until > now()` (ToS §9.4 forfeits remaining boost).
+
+--------------------------------------------------------------------------------
+10. FAILURE RECOVERY & EMERGENCY AUTOMATION SHUTDOWN (KILL SWITCHES)
+--------------------------------------------------------------------------------
+4-level hierarchical kill switch checked BEFORE every mutating worker call:
+  1. GLOBAL     — Halts all outbound marketplace mutations platform-wide.
+  2. MARKETPLACE — Halts one adapter (e.g., Wallapop during API outage/change).
+  3. ORG        — Halts all automation for one tenant (policy/billing issue).
+  4. ACCOUNT    — Halts one seller account (auth failure, ban event, dispute).
+
+Kill switches fail CLOSED: if switch state cannot be read from DB, worker
+aborts execution and retries later rather than executing blindly.
+
+Failure recovery:
+- Automated daily Supabase backups + PITR (enabled at P1 / 100+ customers).
+- Periodic backup-restore drill (document RTO/RPO targets before public launch).
+- Idempotent webhook replay tool: if worker crashes mid-processing, events in
+  `webhook_inbox` remain unprocessed/failed and can be safely replayed.
+
+--------------------------------------------------------------------------------
+11. MULTI-ACCOUNT EXTERNAL MARKETPLACE THREAT MODEL
+--------------------------------------------------------------------------------
+| Threat                                    | Severity | Mitigation                      |
+|-------------------------------------------|----------|---------------------------------|
+| Cross-account ban contagion (duplicates)  | CRITICAL | Unique SKU/fingerprint guardrail|
+| Refresh-token race -> session revocation  | HIGH     | Serialized DB row lock + commit |
+| Shared egress IP 174/5min exhaustion      | HIGH     | Lazy refresh + IP pool scaling  |
+| Single compromised OAuth secret/KEK       | CRITICAL | KMS envelope enc + key rotation |
+| Webhook spoofing / replay attack          | HIGH     | HMAC + 5-min timestamp check    |
+| Noisy neighbor org saturating queue       | MEDIUM   | Per-org fair scheduling + caps  |
+| Accidental prod-test destructive mutation | HIGH     | Dry-run adapter + test PRO acct |
+| Insider super-admin token exfiltration    | HIGH     | Zero standing access + breakglass|
+| Marketplace policy change breaks workflow | HIGH     | Changelog monitoring + kill sw  |
+| Customer pastes password into support chat| MEDIUM   | Explicit UI/email policy + purge|
+
+================================================================================
+END OF SECURITY_AND_COMPLIANCE_REVIEW.txt
+================================================================================

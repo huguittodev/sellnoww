@@ -1,0 +1,134 @@
+================================================================================
+SELLNOWW — PHASE 0.2 HANDOFF DOCUMENT
+Zero-Cost Feasibility & Free Account Validation
+================================================================================
+Project:     Sellnoww (sellnoww.com)
+Phase:       0.2 — Research & Planning Only (No Code Implemented)
+Date:        2026-12-27
+Phase 0.1:   Preserved untouched in /home/huguitto/sellnoww/research/phase-0.1/
+
+--------------------------------------------------------------------------------
+1. SEPARATE VERDICTS (SECTION 18)
+--------------------------------------------------------------------------------
+1. Free account integration:             NO-GO
+   (No authorized API exists for free accounts; ToS §3.1.2 bans bots/scraping.)
+2. Multi-account management:             NO-GO (for 2 free non-pro accounts)
+   (Private users risk suspension of secondary accounts. Compliant ONLY via
+    consolidation into 1 account, or DSA-verified professional non-overlapping
+    accounts — and still with NO API access.)
+3. Daily listing reactivation:           NO-GO
+   (Manual deactivate/reactivate is PRO-only; no free bump/renew exists; daily
+    delete-and-repost risks spam/duplicate bans and destroys favorites/chats.)
+4. Listing visibility improvement:       CONDITIONAL GO (organic/manual ONLY)
+   (Supported via SEO hygiene, shipping enabled, competitive pricing, ratings,
+    and Spain Wallapop Club points. NO-GO via automated daily reactivation.)
+5. Full automation:                      NO-GO
+   (Requires Wallapop PRO + Connect partner onboarding, and even then daily
+    republishing & Destacados remain unsupported.)
+6. Zero-cost infrastructure:             GO
+   (Cloudflare Pages Free + Workers Free + D1 Free + Cron Triggers + Resend
+    Free = EUR 0/mo, EUR 0 initial, commercial-eligible, no credit card, no
+    auto-overages. Vercel Hobby is REJECTED for commercial use.)
+7. Overall customer requirement:         NO-GO
+   (The customer's exact request — automated daily republication across 2 free
+    Wallapop accounts at EUR 0 — cannot be delivered reliably, legally, or
+    without violating platform restrictions.)
+
+--------------------------------------------------------------------------------
+2. EXPLICIT ANSWERS TO THE 6 MANDATORY QUESTIONS
+--------------------------------------------------------------------------------
+Q1. Can the original customer request be fulfilled?
+    NO. Automated daily republication/reactivation across 2 free Wallapop
+    accounts cannot be fulfilled through any authorized, reliable mechanism.
+
+Q2. Can it be fulfilled using two free Wallapop accounts?
+    NO for automation, and HIGH POLICY RISK even manually unless both accounts
+    are verified professional (DSA) with strictly non-overlapping inventory and
+    within category limits. Consolidating ~5 listings into 1 free account is
+    the safest compliant option (for General/Accessories categories).
+
+Q3. Can it run automatically every day?
+    NO for Wallapop actions. YES ONLY for Sellnoww-side email/dashboard
+    reminders via Cloudflare Cron Triggers (EUR 0).
+
+Q4. Can it improve listing visibility?
+    NOT via daily reactivation (UNVERIFIED ranking effect and UNSUPPORTED on
+    free accounts). YES conditionally via manual organic optimization (photos,
+    title/description relevance, shipping enabled, fast chat replies, ratings,
+    and Wallapop Club discounts in Spain). No ranking position guaranteed.
+
+Q5. Can it operate without additional financial investment?
+    YES for Sellnoww's own hosting/DB/cron/email (EUR 0/mo, EUR 0 initial via
+    Cloudflare Free + Resend Free). NO for upgrading into Wallapop PRO/Connect
+    API or paid Vercel/Supabase/VPS tiers.
+
+Q6. Should Sellnoww proceed to implementation?
+    NO for the original automated request. YES to software ONLY IF the customer
+    explicitly approves a re-scoped, manual/assisted reminder dashboard AND a
+    quick zero-code concierge test confirms willingness to pay. Otherwise,
+    decline this engagement politely and focus Phase 0.3/future validation on
+    paying PRO or open-API (eBay) sellers.
+
+--------------------------------------------------------------------------------
+3. ACCEPTANCE CRITERIA CHECKLIST (SECTION 17)
+--------------------------------------------------------------------------------
+[PASS] Free account capabilities investigated (`FREE_ACCOUNT_FEASIBILITY_AUDIT.txt`).
+[PASS] Multi-account restrictions investigated (`MULTI_ACCOUNT_POLICY_REVIEW.txt`).
+[PASS] Daily reactivation feasibility evaluated (`LISTING_REACTIVATION_AND_RANKING_AUDIT.txt`).
+[PASS] Ranking improvement claims verified or tagged UNVERIFIED.
+[PASS] Authorized integration alternatives A–H compared (`AUTHORIZED_INTEGRATION_ALTERNATIVES.json`).
+[PASS] Zero-cost infrastructure options evaluated (`ZERO_COST_INFRASTRUCTURE_COMPARISON.json`).
+[PASS] Commercial-use hosting restrictions checked (Vercel Hobby rejected; Cloudflare Free verified).
+[PASS] Original MVP reduced appropriately (`REVISED_MVP_SCOPE.txt`, ~24–36h vs Phase 0.1 full SaaS).
+[PASS] Minimal architecture proposed (`REVISED_MINIMAL_ARCHITECTURE.txt`).
+[PASS] Safe EUR 0 proof-of-concept plan prepared (`PROOF_OF_CONCEPT_PLAN.txt`).
+[PASS] All remaining blockers documented (`REMAINING_BLOCKERS.json`).
+[PASS] Total additional expenditure remains EUR 0.
+[PASS] Zero unauthorized marketplace operations, zero code, zero installs,
+       zero Phase 0.1 edits, zero git commits.
+
+--------------------------------------------------------------------------------
+4. DELIVERABLES INDEX (/home/huguitto/sellnoww/research/phase-0.2/)
+--------------------------------------------------------------------------------
+1. PHASE_0_1_ASSUMPTION_REVIEW.txt
+2. FREE_ACCOUNT_FEASIBILITY_AUDIT.txt
+3. LISTING_REACTIVATION_AND_RANKING_AUDIT.txt
+4. AUTHORIZED_INTEGRATION_ALTERNATIVES.json
+5. MULTI_ACCOUNT_POLICY_REVIEW.txt
+6. ZERO_COST_INFRASTRUCTURE_COMPARISON.json
+7. APPLICATION_FORMAT_COMPARISON.json
+8. REVISED_MINIMAL_ARCHITECTURE.txt
+9. REVISED_MVP_SCOPE.txt
+10. PROOF_OF_CONCEPT_PLAN.txt
+11. COMMERCIAL_FEASIBILITY_MATRIX.json
+12. OFFICIAL_SOURCES_0_2.json
+13. REMAINING_BLOCKERS.json
+14. HANDOFF_0_2.txt (this file)
+
+--------------------------------------------------------------------------------
+5. REQUIRED HUMAN ACTIONS & RECOMMENDED PHASE 0.3 SCOPE
+--------------------------------------------------------------------------------
+Required Human Actions BEFORE any code:
+  1. Tell customer #1 transparently: automated daily republication & free-
+     account Wallapop API access do not exist legitimately.
+  2. Gather 4 non-sensitive facts (NO passwords/cookies): category of the ~5
+     listings, overlap between the 2 accounts, DSA professional status, country.
+  3. Ask customer #1 to choose one path:
+     - Path 1 (Recommended first): 1-week EUR 0 Founder-Managed Concierge
+       visibility/expiry checklist test (0 code).
+     - Path 2: Upgrade to PRO + Wallapop partner outreach (re-opens Phase 0.1
+       path, exits EUR 0 constraint).
+     - Path 3: Politely decline customer #1; refocus Sellnoww on paying PRO
+       multi-account sellers and/or eBay official API.
+
+Recommended Phase 0.3 Scope (DO NOT START WITHOUT EXPLICIT APPROVAL):
+  - ONLY if Path 1 is accepted: execute Track A (`SimulatedWallapopAdapter` +
+    Cloudflare Free Cron/D1/Resend reminder PoC, 1 profile -> 1 listing) and
+    optionally Track B (manual observation on 1 real low-priority listing).
+  - If customer rejects manual-only scope: pause free-account track; prepare
+    Wallapop Connect Partner Outreach Kit or eBay Sell API validation instead.
+
+STATUS: STOPPED after Phase 0.2. Awaiting explicit human approval.
+================================================================================
+END OF HANDOFF_0_2.txt
+================================================================================

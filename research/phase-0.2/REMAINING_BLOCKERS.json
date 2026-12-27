@@ -1,0 +1,80 @@
+{
+  "audit_date": "2026-12-27",
+  "project": "Sellnoww (sellnoww.com)",
+  "phase": "0.2",
+  "blockers": [
+    {
+      "id": "B-01",
+      "severity": "CRITICAL",
+      "category": "api_and_tier_eligibility",
+      "title": "No Authorized API Exists for Free Wallapop Accounts",
+      "evidence_tag": "UNSUPPORTED",
+      "secondary_tag": "REQUIRES_AUTHORIZATION",
+      "description": "Wallapop Connect API requires commercial partner onboarding AND Wallapop PRO commercial accounts. Free accounts cannot connect via any official API.",
+      "resolution_path": "Either (a) customer upgrades to PRO AND Sellnoww secures Connect API partnership (violates EUR 0 cap), OR (b) re-scope customer #1 to manual/assisted workflows with zero API.",
+      "owner": "Founder / Customer"
+    },
+    {
+      "id": "B-02",
+      "severity": "CRITICAL",
+      "category": "feature_unsupported",
+      "title": "Daily Listing Reactivation / Republication Not Supported on Free Accounts",
+      "evidence_tag": "UNSUPPORTED",
+      "secondary_tag": "POLICY_RESTRICTED",
+      "description": "Free accounts cannot manually deactivate/reactivate active listings (PRO-only), have no free bump/renew button, and daily delete-and-repost risks spam/duplicate bans while destroying favorites/chats.",
+      "resolution_path": "Inform customer transparently that automated daily republication is impossible safely/legitimately. Offer organic visibility optimization + 60-day expiry reminders + Wallapop Club guidance instead.",
+      "owner": "Founder / Product"
+    },
+    {
+      "id": "B-03",
+      "severity": "CRITICAL",
+      "category": "multi_account_policy",
+      "title": "Two Free Accounts Risk Suspension Unless DSA-Verified & Non-Overlapping",
+      "evidence_tag": "POLICY_RESTRICTED",
+      "secondary_tag": "UNVERIFIED",
+      "description": "Private users holding 2+ accounts risk suspension of secondary accounts. Even DSA-verified free accounts are unverified as equivalent to PRO for multi-account exceptions, and splitting ~5 listings to bypass 2-item vertical caps violates limit-evasion rules.",
+      "resolution_path": "Confirm account ownership, DSA verification status, product category, and overlap. Default recommendation: consolidate into 1 account if General (200 cap) or Accessories (50 cap).",
+      "owner": "Customer / Founder"
+    },
+    {
+      "id": "B-04",
+      "severity": "HIGH",
+      "category": "ranking_evidence",
+      "title": "Ranking Improvement From Editing or Expiry Reactivation Is Unverified",
+      "evidence_tag": "UNVERIFIED",
+      "description": "Official docs do not confirm that editing an active listing or reactivating an expired listing resets publication date or improves search ranking position.",
+      "resolution_path": "Never promise ranking gains. Optionally execute the manual, human-approved Track B observation protocol on 1 listing after Phase 0.2.",
+      "owner": "Founder / Customer"
+    },
+    {
+      "id": "B-05",
+      "severity": "HIGH",
+      "category": "commercial_fit",
+      "title": "Customer Willingness to Pay for Assisted-Only Scope Is Unconfirmed",
+      "evidence_tag": "UNVERIFIED",
+      "description": "Customer asked for automated daily republication for 5 free listings. It is unknown whether they will pay for a manual reminder/checklist dashboard without automation.",
+      "resolution_path": "Run a 1-week zero-code concierge validation conversation BEFORE spending ~24–36h building software.",
+      "owner": "Founder"
+    },
+    {
+      "id": "B-06",
+      "severity": "MEDIUM",
+      "category": "missing_customer_info",
+      "title": "Customer Account Details & Market Country Unconfirmed",
+      "evidence_tag": "UNVERIFIED",
+      "description": "Unknown: exact vertical/category of the ~5 listings, overlap between the 2 accounts, DSA status, and country (Wallapop Club Destacado discounts apply in Spain only).",
+      "resolution_path": "Collect non-sensitive metadata (category, country, overlap yes/no, DSA status — NO passwords/cookies).",
+      "owner": "Founder / Customer"
+    },
+    {
+      "id": "B-07",
+      "severity": "MEDIUM",
+      "category": "infra_compliance",
+      "title": "Vercel Hobby Disallowed for Commercial Use",
+      "evidence_tag": "POLICY_RESTRICTED",
+      "description": "Vercel Hobby ToS restricts usage to personal/non-commercial projects. Resolved by switching EUR 0 stack to Cloudflare Pages/Workers/D1/Cron Free + Resend Free.",
+      "resolution_path": "Adopted Cloudflare Free stack in REVISED_MINIMAL_ARCHITECTURE.txt (mitigated).",
+      "owner": "Engineering"
+    }
+  ]
+}

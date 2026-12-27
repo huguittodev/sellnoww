@@ -1,0 +1,118 @@
+================================================================================
+SELLNOWW — PHASE 0.1: MINIMUM VIABLE PRODUCT (MVP) SCOPE
+Smallest Commercially Useful Product for First-Customer Validation
+================================================================================
+Project:     Sellnoww (sellnoww.com)
+Phase:       0.1 — Scope Recommendation Only (No Build Started)
+Date:        2026-12-27
+
+Guiding Principle:
+  Validate authorized Wallapop Connect API access and first-customer value
+  BEFORE building public SaaS billing, marketing sites, or multi-marketplace
+  integrations. Do NOT promise automated Destacados or auto-republishing.
+
+--------------------------------------------------------------------------------
+P0 — ESSENTIAL FOR THE FIRST CUSTOMER (1 org, 3 Wallapop PRO accounts)
+--------------------------------------------------------------------------------
+Prerequisite Gate:
+  - Wallapop Connect Aggregator credentials (`client_id` / `client_secret`)
+    approved AND all 3 customer accounts verified as Wallapop PRO with
+    non-overlapping inventory.
+  - (If Wallapop approval is delayed, ship P0-Catalog sub-slice first using
+    Approach F manual workflows while awaiting credentials.)
+
+P0 Features:
+1. Single-org authentication + basic RBAC (`owner`, `admin`, `operator`) with
+   mandatory MFA for admins.
+2. Secure Wallapop OAuth 2.0 PKCE connection flow (multi-account support) +
+   encrypted credential vault (envelope encryption) + serialized refresh-token
+   lock + `needs_reauth` alert flow.
+3. Account health & quota view (`GET /items/limits`: active vs available slots
+   per category group).
+4. Master Catalog CRUD (`catalog_items` with SKU, title, description, price,
+   stock, images, condition) + Wallapop category/attribute lookup cache
+   (supporting `external_id` mapping and upcoming deprecations like
+   `warranty_months`).
+5. Existing inventory import & reconciliation (`GET /items`, `GET /items/inactive`)
+   linking live Wallapop listings to master catalog SKUs.
+6. Cross-Account Duplicate Guardrail: hard block + warning when attempting to
+   publish the same SKU or normalized content fingerprint across >1 Wallapop
+   account in the organization.
+7. Safe listing mutations: create, update (handling active-transaction lock
+   errors), stock update (`PUT /items/{id}/stock`), mark sold, inactivate,
+   activate, and Destacado forfeiture confirmation prompt (user tracks active
+   boosts).
+8. Authorized Inventory / Slot Rotation tool (swap inactive priority items into
+   active PRO slots using `inactivate`/`activate` — explicitly framed as
+   slot rotation, NOT guaranteed search bumping).
+9. Visibility Optimization Checklist (shipping enabled check, photo count check,
+   complete mandatory/optional attributes, `show_discount` toggle).
+10. Human-in-the-loop Destacados Planner: operator records monthly free/paid
+    boost allowance, Sellnoww ranks aging/no-lead listings (`last_lead_at`),
+    creates actionable checklist tasks with direct Wallapop deep links.
+11. Webhook ingestion (`ITEM_LISTED`, `ITEM_INACTIVATED`, `ITEM_BANNED`,
+    `ITEM_OUT_OF_STOCK`, `SALE_COMPLETED`, `CHAT_LEAD_CREATED`) with fast ACK,
+    HMAC verification, and Resend email alerts.
+12. Append-only operation audit log, PostgreSQL-backed job queue (`pg-boss` /
+    `pgmq`), idempotency keys, and Org/Account/Global kill switches.
+13. Basic graceful account disconnection (cancel jobs, delete webhook, wipe
+    OAuth tokens).
+
+--------------------------------------------------------------------------------
+P1 — REQUIRED BEFORE PUBLIC SAAS LAUNCH (10–100+ customers)
+--------------------------------------------------------------------------------
+1. Self-serve multi-tenant onboarding (organization creation, team invites,
+   email verification, plan limit enforcement).
+2. Stripe Billing integration (subscriptions, customer portal, dunning,
+   EU VAT/invoice handling, subscription entitlements).
+3. Super-admin operations console with audited break-glass access, webhook
+   health dashboard, DLQ replay tool, and marketplace kill switch.
+4. Full GDPR compliance package (DPA template, EU data export, self-service
+   erasure workflow, privacy/terms pages, subprocessor registry).
+5. Automated eBay Sell API adapter (Marketplace #2 — open official API).
+6. Scheduled Inventory Rotation rules engine (cron-driven safe swaps within
+   PRO slot quotas, respecting Destacado protection & quiet hours).
+7. Multi-egress-IP worker scaling readiness + evaluation trigger for migrating
+   `JobQueue` port from PostgreSQL to BullMQ + Redis (around ~100 customers /
+   300 accounts).
+8. Comprehensive RLS penetration tests, automated backups + PITR, restore
+   drill, and Sentry/alerting SLOs.
+9. Onboarding compliance attestation (requiring customers to confirm PRO status
+   and non-overlapping multi-account inventory policy compliance).
+
+--------------------------------------------------------------------------------
+P2 — FUTURE IMPROVEMENTS (100–1,000+ customers)
+--------------------------------------------------------------------------------
+1. Vinted Pro Integrations adapter (ONLY if Sellnoww achieves allowlist access).
+2. Milanuncios integration (ONLY if enterprise/partner API agreement secured;
+   otherwise enhanced CSV/export pack).
+3. Transactions & Fulfillment workspace (accept shipping requests, register
+   carrier tracking, manage disputes via Wallapop Transactions Connect API).
+4. E-commerce inbound sync connectors (Shopify, WooCommerce, PrestaShop, CSV/XML
+   feeds -> Sellnoww Master Catalog -> authorized marketplaces).
+5. AI-assisted listing copy, category/attribute mapping suggestions, and
+   background-checked photo quality checks (human-reviewed before publish).
+6. Multi-channel lead/sales attribution dashboards (clearly separating verified
+   webhook KPIs from unavailable marketplace view/impression counts).
+7. White-label / agency roles for professional sellers managing client stores.
+
+--------------------------------------------------------------------------------
+OUT OF SCOPE (EXPLICITLY EXCLUDED)
+--------------------------------------------------------------------------------
+- Browser automation, RPA, headless browsers (Playwright/Puppeteer), or Chrome
+  extensions automating Wallapop actions.
+- Web scraping, data mining, or competitor price/catalog harvesting from
+  Wallapop, Vinted, or Milanuncios.
+- Collecting customer Wallapop passwords, 2FA codes, or session cookies.
+- Undocumented/reverse-engineered private mobile or web API endpoints.
+- Automated delete-and-recreate republication ("anti-duplicate circumvention"
+  or spam bumping).
+- Automated purchasing or applying of Wallapop Destacados (unsupported by API).
+- Claiming or guaranteeing search ranking positions or sales uplifts.
+- Cross-customer data pooling, benchmarking, or resale of Wallapop-derived data
+  (prohibited by Wallapop Professional User Annex).
+- Automated chat replies / bots inside Wallapop messaging (no official API).
+
+================================================================================
+END OF MVP_SCOPE.txt
+================================================================================

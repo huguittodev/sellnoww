@@ -1,0 +1,126 @@
+================================================================================
+SELLNOWW — PHASE 0.2: MULTI-ACCOUNT POLICY REVIEW (TWO FREE ACCOUNTS)
+Compliance Audit of Operating Two Non-PRO Wallapop Accounts
+================================================================================
+Project:     Sellnoww (sellnoww.com)
+Phase:       0.2 — Zero-Cost Feasibility & Free Account Validation
+Audit Date:  2026-12-27
+
+Evidence Classification Tags:
+  VERIFIED | UNVERIFIED | HYPOTHESIS | ASSUMPTION |
+  UNSUPPORTED | POLICY_RESTRICTED | REQUIRES_AUTHORIZATION
+
+--------------------------------------------------------------------------------
+1. CORE POLICY VERDICT FOR TWO FREE ACCOUNTS
+--------------------------------------------------------------------------------
+Overall Multi-Account Verdict (for 2 free non-professional accounts): **NO-GO**
+  [POLICY_RESTRICTED]
+
+Relevant verbatim policy rule (Account Misuse Policy, updated Dec 2026,
+https://about.wallapop.com/politica-del-uso-indebido-de-la-cuenta/):
+  - For non-professional / standard users:
+    "Si detectamos que mantienes dos o más cuentas de Wallapop, podremos
+     suspender todas las cuentas que no son la original."
+  - Exception ONLY for verified professional users:
+    "Si eres un usuario verificado como profesional, sí es posible tener más
+     de una cuenta siempre y cuando no publiques los mismos anuncios en ambas."
+
+--------------------------------------------------------------------------------
+2. ANSWERS TO ALL MULTI-ACCOUNT QUESTIONS (SECTION 8)
+--------------------------------------------------------------------------------
+
+Q1. Are multiple free accounts permitted?
+    - Private / standard accounts: **NO** [POLICY_RESTRICTED]. Wallapop
+      explicitly reserves the right to suspend every account except the
+      original.
+    - Free DSA-verified professional accounts: **CONDITIONALLY UNVERIFIED**
+      [UNVERIFIED / POLICY_RESTRICTED]. Wallapop offers a FREE EU Digital
+      Services Act (Reg. EU 2022/2065) professional identification flow
+      ("Tú > Configuración > Datos fiscales", Articles 15028327631249 &
+      22566663539217) distinct from paid Wallapop PRO. While the policy text
+      references "usuario verificado como profesional," it does NOT explicitly
+      confirm whether moderation treats two non-PRO DSA-verified accounts the
+      same as paid PRO accounts, NOR whether it permits splitting a 5-listing
+      catalog to bypass category limits.
+
+Q2. Does commercial activity require professional account classification?
+    - **YES**  [VERIFIED]
+      * Wallapop Terms of Use §3.1.2: "Excepto en el caso de que te identifiques
+        como Usuario Profesional, utilizar nuestros Servicios únicamente para tu
+        beneficio personal y no con fines comerciales."
+      * EU DSA (Reg. EU 2022/2065) & Help Center Article 22566663539217:
+        Self-employed individuals (autónomos) and registered businesses selling
+        to consumers at distance MUST declare professional status and submit
+        legal/tax identification (NIF). Note: DSA verification is FREE.
+
+Q3. May different products be listed across multiple accounts?
+    - Private / non-professional accounts: **NO** [POLICY_RESTRICTED] — holding
+      a second account itself triggers suspension risk.
+    - Verified professional accounts: **YES** [VERIFIED] — explicitly permitted
+      provided listings do NOT overlap across accounts and accounts are NOT
+      used to evade category limits, bans, or subscription fees.
+
+Q4. May identical products be listed across multiple accounts?
+    - **NO — STRICTLY PROHIBITED** for ALL account types (private, DSA
+      professional, AND Wallapop PRO)  [VERIFIED / POLICY_RESTRICTED].
+    - Violates BOTH Account Misuse Policy AND Listing Standards Policy
+      (duplicate listings = spam; Articles 13352691931025 & 360004668877).
+
+Q5. Do account verification requirements apply?
+    - **YES** for commercial sellers under EU DSA: legal name / entity name,
+      NIF (tax ID), and supporting documentation submitted under
+      "Configuración > Datos fiscales" [VERIFIED — Articles 22566663539217 &
+      30995025914897].
+    - Also note DAC7 tax reporting obligations referenced in Article
+      22566663539217 (independent of Wallapop PRO).
+
+Q6. Are authorized third-party account connections possible for 2 free accounts?
+    - **NO**  [UNSUPPORTED / REQUIRES_AUTHORIZATION].
+      Neither free private nor free DSA-verified accounts gain Wallapop Connect
+      API access without commercial PRO status and Wallapop partner approval.
+
+--------------------------------------------------------------------------------
+3. FREE CATEGORY LISTING CAPS (WHY 2 ACCOUNTS MAY NOT BE NEEDED — OR BLOCKED)
+--------------------------------------------------------------------------------
+Verified free active listing limits (Article 360004665098):
+  - General ("Todo lo demás"):   200 listings  -> 5 items EASILY fit in 1 acct.
+  - Motor & Accessories:          50 listings  -> 5 items EASILY fit in 1 acct.
+  - Cars (Coches):                 2 listings  -> 5 items EXCEED free cap!
+  - Motos:                         2 listings  -> 5 items EXCEED free cap!
+  - Real Estate (Inmobiliaria):    2 listings  -> 5 items EXCEED free cap!
+  - Services & Jobs:               2 listings  -> 5 items EXCEED free cap!
+
+CRITICAL RISK:
+  If the customer sells in a 2-listing capped category (e.g., cars, motos,
+  real estate, or services) and uses 2 free accounts to exceed the cap of 2,
+  that directly constitutes **limit evasion** under Account Misuse Policy
+  ("evadir las limitaciones de la plataforma") [POLICY_RESTRICTED].
+
+--------------------------------------------------------------------------------
+4. UNVERIFIED CUSTOMER FACTS (DO NOT INVENT)
+--------------------------------------------------------------------------------
+The following customer facts are currently UNKNOWN and tagged [UNVERIFIED]:
+  1. Are both accounts owned/operated by the same person/entity, or distinct
+     legal entities/brands?
+  2. Are the accounts currently marked "Particular" or "Profesional" (DSA
+     verified with NIF)?
+  3. What product category do the ~5 listings belong to (general 200-cap vs
+     restricted 2-cap vertical)?
+  4. Are the ~5 listings unique across both accounts or duplicated between them?
+  5. What country/market do the accounts operate in (ES / IT / PT)?
+
+--------------------------------------------------------------------------------
+5. COMPLIANT ALTERNATIVES
+--------------------------------------------------------------------------------
+1. Consolidate into 1 single free account (BEST zero-cost compliant path if
+   items are in General [200 cap] or Accessories [50 cap] categories).
+2. Complete free EU DSA professional verification on the account(s) if selling
+   commercially, keeping inventory strictly non-overlapping if 2 separate business
+   lines truly exist.
+3. Upgrade to 1 Wallapop PRO account ONLY if the ~5 listings are in a 2-listing
+   capped vertical (Cars, Motos, Real Estate, Services) — requires relaxing the
+   customer's EUR 0 Wallapop PRO constraint.
+
+================================================================================
+END OF MULTI_ACCOUNT_POLICY_REVIEW.txt
+================================================================================

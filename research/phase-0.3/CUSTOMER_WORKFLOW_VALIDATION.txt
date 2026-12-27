@@ -1,0 +1,100 @@
+================================================================================
+SELLNOWW — PHASE 0.3: CUSTOMER WORKFLOW VALIDATION
+Confirmed Facts, Spanish Questionnaire, Missing Evidence & Recording Protocol
+================================================================================
+Project:     Sellnoww (sellnoww.com)
+Phase:       0.3 — Real Workflow & Integration Validation
+Date:        2026-12-27
+Status:      BLOCKED_PENDING_CUSTOMER_EVIDENCE
+
+Evidence Classification Tags:
+  VERIFIED | EMPIRICALLY_VALIDATED | UNVERIFIED | UNSUPPORTED |
+  POLICY_RESTRICTED | REQUIRES_AUTHORIZATION | BLOCKED_PENDING_CUSTOMER_EVIDENCE
+
+--------------------------------------------------------------------------------
+1. CONFIRMED CUSTOMER FACTS (NO ASSUMPTIONS ADDED)
+--------------------------------------------------------------------------------
+- Accounts:           2 free Wallapop accounts (NOT Wallapop PRO)  [VERIFIED]
+- Volume:             Approximately 5 listings total               [VERIFIED]
+- Requested action:   Daily listing republication or reactivation  [VERIFIED]
+- Primary goal:       Improve visibility & search positioning      [VERIFIED]
+- Automation level:   Maximum automation (perform the work, NOT    [VERIFIED]
+                      simply send reminders)
+- Budget limits:      No Wallapop PRO, no paid promotions, EUR 0   [VERIFIED]
+                      initial investment, EUR 0/mo infra cost
+
+--------------------------------------------------------------------------------
+2. CURRENT WORKFLOW CLASSIFICATION
+--------------------------------------------------------------------------------
+Classification: **BLOCKED_PENDING_CUSTOMER_EVIDENCE**
+
+Why: We still do not know *what exact native operation* the customer calls
+"daily republication or reactivation" (e.g., deleting and recreating active
+listings, editing price/text, or something else), whether both accounts hold
+duplicate listings, whether the accounts are DSA-verified professional profiles,
+or whether the customer has measured real ranking changes. No customer answers
+have been invented.
+
+--------------------------------------------------------------------------------
+3. MISSING INFORMATION (REQUIRED FROM FOUNDER / CUSTOMER)
+--------------------------------------------------------------------------------
+All items below are [BLOCKED_PENDING_CUSTOMER_EVIDENCE]:
+  1. Product categories of the ~5 listings (General 200-cap / Motor & Access.
+     50-cap vs. Cars / Motos / Real Estate / Services 2-cap).
+  2. Ownership of both accounts (same person/entity vs. distinct legal lines).
+  3. Inventory overlap (same listings on both accounts vs. completely distinct).
+  4. Account classification ("Particular" vs. EU DSA "Profesional" verified).
+  5. Operating country (ES / IT / PT — affects Wallapop Club availability).
+  6. Exact current manual steps (delete & recreate, edit, reserve/unreserve,
+     reactivate expired, copy sold item, or another native flow).
+  7. Primary device/interface (iOS/Android app vs. desktop web).
+  8. Observed visibility/ranking impact and how it is measured.
+  9. Whether favorites, chats, and listing history survive the customer's flow.
+ 10. Current time spent daily/weekly on this workflow.
+
+--------------------------------------------------------------------------------
+4. CUESTIONARIO PARA EL CLIENTE (LISTO PARA ENVIAR — NO ENVIADO)
+--------------------------------------------------------------------------------
+Hola, para poder evaluar con precisión si existe una forma segura, oficial y
+sin costes adicionales de ayudarte con tus anuncios en Wallapop (sin poner en
+riesgo tus cuentas), necesitamos confirmar unos pocos datos sobre tu proceso
+actual. No necesitamos contraseñas ni acceso a tus cuentas:
+
+1. ¿Qué categorías de productos vendes en esos ~5 anuncios? (por ejemplo:
+   tecnología, ropa, motor/recambios, coches, motos, inmobiliaria, servicios…)
+2. ¿Las dos cuentas pertenecen a la misma persona o empresa?
+3. ¿Publicas los mismos productos en ambas cuentas o cada cuenta tiene productos
+   totalmente distintos?
+4. ¿Tienes las cuentas verificadas como "Profesional" (datos fiscales/DSA) o
+   están como "Particular"? (y en qué país operas: España, Italia o Portugal).
+5. ¿Actualmente republicas o reactivas tus anuncios de forma manual?
+6. ¿Cuáles son los pasos exactos que haces, uno por uno?
+7. ¿Usas la app del móvil (iOS/Android) o la web en ordenador?
+8. Exactamente qué acción usas: ¿borras el anuncio y lo vuelves a subir,
+   reactivas anuncios caducados, editas anuncios existentes (precio/texto/fotos),
+   o utilizas otra función de Wallapop?
+9. ¿Has notado una mejora real en el posicionamiento o visibilidad al hacerlo?
+10. ¿Cómo mides esa mejora? (p. ej., buscas el producto por palabra clave,
+    miras visitas/favoritos o cuentas mensajes nuevos).
+11. Cuando haces esa operación, ¿se mantienen los favoritos, las conversaciones
+    y el historial del anuncio, o se pierden y empiezan desde cero?
+12. ¿Cuánto tiempo te lleva hacer este proceso cada día / cada semana?
+
+--------------------------------------------------------------------------------
+5. SOLICITUD DE GRABACIÓN DE PANTALLA Y REQUISITOS DE PRIVACIDAD
+--------------------------------------------------------------------------------
+Si te resulta cómodo, envíanos un vídeo corto (30–90 segundos) grabando cómo
+realizas el proceso con **un solo anuncio** (sin completar ningún paso si
+prefieres no alterarlo).
+
+LISTA OBLIGATORIA DE PRIVACIDAD (NO INCLUIR EN EL VÍDEO):
+  [ ] NO mostrar contraseñas ni correos de inicio de sesión sensibles.
+  [ ] NO mostrar códigos 2FA / SMS / códigos de verificación.
+  [ ] NO mostrar cookies de sesión, tokens ni herramientas de desarrollador.
+  [ ] NO mostrar conversaciones privadas de compradores ni sus datos personales.
+  [ ] NO mostrar datos bancarios, tarjetas, monedero ni detalles de pago.
+  [ ] NO mostrar NIF, DNI ni documentación fiscal/legal.
+
+================================================================================
+END OF CUSTOMER_WORKFLOW_VALIDATION.txt
+================================================================================

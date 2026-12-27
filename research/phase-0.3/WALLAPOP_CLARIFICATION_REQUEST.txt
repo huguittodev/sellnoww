@@ -1,0 +1,85 @@
+================================================================================
+SELLNOWW — PHASE 0.3: DIRECT WALLAPOP CLARIFICATION REQUEST
+Prepared Spanish Inquiry & Official Contact Channels (NOT SENT)
+================================================================================
+Project:     Sellnoww (sellnoww.com)
+Phase:       0.3 — Validation Planning Only
+Date:        2026-12-27
+Status:      DRAFT ONLY — DO NOT SEND WITHOUT EXPLICIT FOUNDER APPROVAL
+
+--------------------------------------------------------------------------------
+1. OFFICIAL CONTACT CHANNELS
+--------------------------------------------------------------------------------
+Primary (Verified Official Support Ticket Form — seller/policy questions):
+  https://ayuda.wallapop.com/hc/es-es/requests/new?ticket_form_id=360000110798
+  (Linked directly from official Help Center article 360010787978)
+
+Developer / API Reference Portal (Verified Official):
+  https://developers.wallapop.com/
+  (No public self-serve partner email listed on public pages.)
+
+Do NOT use for commercial/API questions:
+  - dsa-poc@wallapop.com (strictly for EU DSA / GPSR regulatory compliance)
+
+Secondary Unverified Reference (DO NOT rely on without confirming first):
+  - todopro@wallapop.com (cited by third-party PRO integrators, e.g. BtoMarket;
+    tag: UNVERIFIED — verify via official support ticket before sending any
+    business documentation).
+
+--------------------------------------------------------------------------------
+2. BORRADOR DE CONSULTA EN ESPAÑOL (NO ENVIADO)
+--------------------------------------------------------------------------------
+Asunto: Consulta sobre renovación de anuncios, cuentas gratuitas e integración
+        autorizada para pequeños vendedores
+
+Hola equipo de Wallapop,
+
+Estamos evaluando la posibilidad de desarrollar una herramienta de gestión de
+anuncios para vendedores en Wallapop (100% respetuosa con vuestras Condiciones
+de Uso y políticas vigentes, sin bots ni scraping ni recogida de contraseñas).
+
+Antes de avanzar, os agradeceríamos confirmación oficial sobre los siguientes
+puntos:
+
+1. ¿Existe alguna opción de renovación diaria de anuncios (sin eliminar ni
+   duplicar el anuncio) disponible para cuentas gratuitas?
+2. Cuando se edita un anuncio activo o se reactiva un anuncio caducado, ¿se
+   modifica su fecha de publicación o su posicionamiento en los resultados de
+   búsqueda ("Relevancia" / "Novedades")?
+3. ¿Puede una aplicación de terceros autorizada realizar renovaciones o
+   reactivaciones de anuncios mediante una integración oficial?
+4. ¿Las cuentas gratuitas (no Wallapop PRO) pueden conectarse a alguna
+   integración aprobada o a la API Wallapop Connect?
+5. Si un vendedor gratuito completa la verificación profesional obligatoria del
+   Reglamento de Servicios Digitales (DSA / datos fiscales), ¿obtiene alguna
+   capacidad adicional de integración o API, o la API Connect está reservada
+   exclusivamente a suscripciones comerciales Wallapop PRO? (En caso de
+   requerir PRO, ¿basta una suscripción contratada desde la app o requiere un
+   contrato comercial específico?)
+6. ¿Existe algún mecanismo o programa de automatización autorizado orientado a
+   pequeños vendedores?
+7. ¿Bajo qué condiciones exactas puede un mismo vendedor operar más de una
+   cuenta gratuita cumpliendo la Política de uso indebido de la cuenta (por
+   ejemplo, productos totalmente distintos, verificación DSA, límites de
+   categoría)?
+
+Muchas gracias de antemano por vuestra ayuda. Quedamos atentos a vuestra
+respuesta.
+
+Un saludo,
+[Nombre del fundador]
+Sellnoww (sellnoww.com)
+
+--------------------------------------------------------------------------------
+3. SENDING CHECKLIST (FOUNDER ONLY)
+--------------------------------------------------------------------------------
+[ ] Founder reviews and approves exact wording.
+[ ] Remove bracketed placeholder before sending.
+[ ] Submit via official support form first (request routing to Connect/PRO
+    team if needed).
+[ ] Record exact ticket ID, date sent, and verbatim response for Phase 0.4.
+
+STATUS: NOT SENT. Awaiting explicit founder approval.
+================================================================================
+END OF WALLAPOP_CLARIFICATION_REQUEST.txt
+================================================================================

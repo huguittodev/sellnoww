@@ -1,0 +1,302 @@
+{
+  "audit_date": "2026-12-27",
+  "project": "Sellnoww (sellnoww.com)",
+  "phase": "0.1",
+  "status_legend": {
+    "VERIFIED_SUPPORTED": "Officially documented and authorized endpoint/capability verified on 2026-12-27.",
+    "VERIFIED_PARTIAL_WORKFLOW": "Partial API support or requires human-in-the-loop/native PRO UI to complete.",
+    "VERIFIED_UNSUPPORTED": "Absent from all inspected official OpenAPI specs; must fail safely if invoked.",
+    "UNVERIFIED": "Cannot be confirmed from public primary sources; must NOT be assumed or enabled in production.",
+    "RESTRICTED_ALLOWLIST": "Official API exists but requires restricted partner/business allowlisting."
+  },
+  "adapter_contract": {
+    "interface_name": "MarketplaceAdapter",
+    "design_principles": [
+      "Every adapter explicitly declares a CapabilityManifest with status, authorization requirement, and safe fallback mode.",
+      "Core application checks capabilities via discoverCapabilities(accountContext) before rendering actions or scheduling jobs.",
+      "Unsupported, unauthorized, or policy-blocked operations MUST throw typed non-retryable domain errors rather than silently failing or falling back to unauthorized automation.",
+      "All mutating operations require an idempotencyKey and record an immutable audit event."
+    ],
+    "safe_failure_error_codes": [
+      "CAPABILITY_UNSUPPORTED",
+      "CAPABILITY_UNAUTHORIZED",
+      "SUBSCRIPTION_TIER_REQUIRED",
+      "POLICY_GUARDRAIL_BLOCKED",
+      "RATE_LIMITED",
+      "ITEM_IN_ACTIVE_TRANSACTION",
+      "SESSION_REVOKED_REAUTH_REQUIRED"
+    ]
+  },
+  "marketplaces": {
+    "wallapop": {
+      "integration_name": "Wallapop Connect API",
+      "base_url": "https://connect.wallapop.com",
+      "auth_protocol": "OAuth 2.0 Authorization Code + PKCE (Aggregator Flow)",
+      "partner_gate": "Partner onboarding required (client_id + client_secret) + seller Wallapop PRO commercial subscription",
+      "sandbox_available": false,
+      "documented_rate_limits": {
+        "oauth_token_endpoint": "174 requests per 5 minutes per Source IP address",
+        "authenticated_api_global": "36 requests per second per seller"
+      },
+      "capabilities": {
+        "account_connection": {
+          "status": "VERIFIED_SUPPORTED",
+          "requires_partner_approval": true,
+          "requires_pro": true,
+          "official_endpoints": [
+            "GET https://iam.wallapop.com/realms/wallapop-connect/protocol/openid-connect/auth",
+            "POST https://iam.wallapop.com/realms/wallapop-connect/protocol/openid-connect/token"
+          ],
+          "constraints": [
+            "Single-use rotating refresh tokens; reuse revokes entire session (400 invalid_grant).",
+            "Access token TTL = 5 min (300s).",
+            "Refresh TTL doc discrepancy: 180 days (quickstart/faq) vs 14 days (direct-integrator-auth) — verify in Phase 0.2.",
+            "User-Agent header required on /token requests."
+          ],
+          "fallback_workflow": "Manual catalog profile registration (Approach F) until partner approval."
+        },
+        "account_status": {
+          "status": "VERIFIED_PARTIAL_WORKFLOW",
+          "requires_partner_approval": true,
+          "requires_pro": true,
+          "official_endpoints": [
+            "GET /items/limits",
+            "GET /webhooks"
+          ],
+          "constraints": [
+            "No dedicated GET /me or GET /account/profile endpoint found in inspected OpenAPI specs.",
+            "Connection health inferred from /items/limits HTTP status (200 vs 401/invalid_grant) and webhook events (e.g., ITEM_BANNED)."
+          ],
+          "fallback_workflow": "Mark account as NEEDS_REAUTH or DEGRADED on auth failure and alert operator."
+        },
+        "listing_retrieval": {
+          "status": "VERIFIED_SUPPORTED",
+          "requires_partner_approval": true,
+          "requires_pro": false,
+          "official_endpoints": [
+            "GET /items",
+            "GET /items/inactive",
+            "GET /items/{itemId}"
+          ],
+          "constraints": [
+            "Cursor pagination using meta.pagination.next and 'since' query param.",
+            "Active vs inactive determined by presence of inactive: { flag: true }."
+          ],
+          "fallback_workflow": "None required once authorized."
+        },
+        "listing_creation": {
+          "status": "VERIFIED_SUPPORTED",
+          "requires_partner_approval": true,
+          "requires_pro": true,
+          "official_endpoints": [
+            "POST /items",
+            "POST /items/{itemId}/images"
+          ],
+          "constraints": [
+            "Must use assignable leaf category_leaf_id and pass mandatory category attributes.",
+            "Use external_id to link Sellnoww SKU deterministically.",
+            "If PRO slot quota is full, returns 201 Created and saves item as Inactive.",
+            "Sellnoww cross-account duplicate guardrail MUST block identical items across accounts."
+          ],
+          "fallback_workflow": "Export Wallapop-ready draft card + image bundle for manual upload (Approach F)."
+        },
+        "listing_updates": {
+          "status": "VERIFIED_SUPPORTED",
+          "requires_partner_approval": true,
+          "requires_pro": true,
+          "official_endpoints": [
+            "PUT /items/{itemId}",
+            "PUT /items/{id}/stock",
+            "POST /items/{itemId}/images",
+            "DELETE /items/{itemId}/images/{imageId}"
+          ],
+          "constraints": [
+            "PUT /items/{itemId} is rejected while item has a transaction in progress.",
+            "PUT /items/{id}/stock (Dec 2026) succeeds during active transactions; capped at 200 units.",
+            "Supports show_discount flag for promotional discount display."
+          ],
+          "fallback_workflow": "Queue change as operator task if rejected due to active transaction."
+        },
+        "listing_renewal": {
+          "status": "VERIFIED_UNSUPPORTED",
+          "requires_partner_approval": true,
+          "requires_pro": true,
+          "official_endpoints": [],
+          "constraints": [
+            "No bump, renew, or refresh-timestamp endpoint exists in Connect API.",
+            "Wallapop PRO listings do NOT expire automatically (60-day expiration applies only to non-PRO/unboosted/non-transacting items).",
+            "UNVERIFIED: Whether inactivate -> activate cycle affects search ranking recency.",
+            "Automated DELETE + POST republication is blocked by Sellnoww policy guardrail (spam/duplicate risk + Destacado forfeiture)."
+          ],
+          "fallback_workflow": "Return CAPABILITY_UNSUPPORTED; leverage PRO non-expiration, stock rotation, shipping, show_discount, and SEO optimization."
+        },
+        "listing_promotion": {
+          "status": "VERIFIED_UNSUPPORTED",
+          "requires_partner_approval": true,
+          "requires_pro": true,
+          "official_endpoints": [],
+          "constraints": [
+            "Zero endpoints or schema fields exist to purchase, apply, schedule, or inspect Destacados.",
+            "ToS §9.3-9.5: applied Destacados cannot be moved/refunded and are forfeited on delete or sale."
+          ],
+          "fallback_workflow": "Human-in-the-loop Destacado planner (Approach D): score aging/no-lead items, remind operator to apply monthly PRO Destacados manually in Wallapop app/web."
+        },
+        "listing_removal": {
+          "status": "VERIFIED_SUPPORTED",
+          "requires_partner_approval": true,
+          "requires_pro": true,
+          "official_endpoints": [
+            "DELETE /items/{itemId}",
+            "PUT /items/{id}/sold",
+            "PUT /items/{id}/inactivate"
+          ],
+          "constraints": [
+            "Prefer PUT /items/{id}/sold for external sales (preserves history) and PUT /items/{id}/inactivate for temporary/seasonal rotation.",
+            "Require explicit confirmation warning if user-recorded active Destacado flag is set (forfeiture under ToS §9.4)."
+          ],
+          "fallback_workflow": "None required once authorized."
+        },
+        "listing_analytics": {
+          "status": "VERIFIED_UNSUPPORTED",
+          "requires_partner_approval": true,
+          "requires_pro": true,
+          "official_endpoints": [],
+          "constraints": [
+            "ItemDetailResponse contains NO views, impressions, clicks, or favorites counts.",
+            "Downstream conversion signals only: CHAT_LEAD_CREATED and SALE_COMPLETED webhooks."
+          ],
+          "fallback_workflow": "Track Sellnoww-observed webhook KPIs (leads created, orders completed, days active, stock turnover); clearly label views/favorites as unavailable."
+        },
+        "capability_discovery": {
+          "status": "VERIFIED_SUPPORTED",
+          "requires_partner_approval": true,
+          "requires_pro": true,
+          "official_endpoints": [
+            "GET /items/categories",
+            "GET /items/categories/{id}/attributes",
+            "GET /items/limits"
+          ],
+          "constraints": [
+            "Cache category tree and attribute schemas periodically; monitor developer changelog for deprecations (e.g., Cars 'warranty' -> 'warranty_months' by 2027-01-14)."
+          ],
+          "fallback_workflow": "Static cached category/attribute snapshot."
+        },
+        "stock_management": {
+          "status": "VERIFIED_SUPPORTED",
+          "requires_partner_approval": true,
+          "requires_pro": true,
+          "official_endpoints": [
+            "PUT /items/{id}/stock",
+            "PUT /items/{id}/reserve",
+            "PUT /items/{id}/unreserve"
+          ],
+          "constraints": [
+            "Units above 200 are capped."
+          ],
+          "fallback_workflow": "Manual stock update reminder."
+        },
+        "inventory_rotation_activate_inactivate": {
+          "status": "VERIFIED_SUPPORTED",
+          "requires_partner_approval": true,
+          "requires_pro": true,
+          "official_endpoints": [
+            "PUT /items/{id}/inactivate",
+            "PUT /items/{id}/activate",
+            "GET /items/limits"
+          ],
+          "constraints": [
+            "Explicitly requires Wallapop PRO.",
+            "Must free a slot before calling /activate when quota is full.",
+            "MUST be framed as Inventory/Slot Rotation — NOT guaranteed search-ranking bumping."
+          ],
+          "fallback_workflow": "Bulk manual activate/inactivate guide (Article 23521878501137)."
+        },
+        "order_shipping_sync": {
+          "status": "VERIFIED_SUPPORTED",
+          "requires_partner_approval": true,
+          "requires_pro": true,
+          "official_endpoints": [
+            "GET /transactions/requests/pending",
+            "GET /transactions/requests/{requestId}",
+            "POST /transactions/requests/{requestId}/accept/home-pickup",
+            "POST /transactions/requests/{requestId}/accept/post-office",
+            "GET /transactions/pending",
+            "GET /transactions/{transactionId}",
+            "POST /transactions/{transactionId}/delivery/register",
+            "GET /disputes/{disputeId}",
+            "PATCH /deliveries/{deliveryId}/status"
+          ],
+          "constraints": [
+            "Must generate and pass client transaction_id on accept calls."
+          ],
+          "fallback_workflow": "Manual order acceptance in Wallapop app/web."
+        },
+        "webhooks": {
+          "status": "VERIFIED_SUPPORTED",
+          "requires_partner_approval": true,
+          "requires_pro": true,
+          "official_endpoints": [
+            "POST /webhooks",
+            "GET /webhooks",
+            "PUT /webhooks/{webhookId}",
+            "DELETE /webhooks/{webhookId}",
+            "PATCH /webhooks/{webhookId}/token"
+          ],
+          "constraints": [
+            "Verify X-Wallapop-Signature and X-Wallapop-Timestamp.",
+            "Respond 2xx within 5 seconds; offload processing asynchronously."
+          ],
+          "fallback_workflow": "Periodic reconciliation polling within rate limits."
+        }
+      }
+    },
+    "ebay": {
+      "integration_name": "eBay Sell APIs (REST/OAuth 2.0)",
+      "portal_url": "https://developer.ebay.com/",
+      "partner_gate": "Open self-serve developer program (keyset & compliance checks)",
+      "preliminary_status": "VERIFIED_HIGH_FEASIBILITY (recommended Marketplace #2)",
+      "capabilities_summary": {
+        "account_connection": "VERIFIED_SUPPORTED (OAuth 2.0)",
+        "listing_retrieval": "VERIFIED_SUPPORTED (Inventory & Offer APIs)",
+        "listing_creation": "VERIFIED_SUPPORTED (Inventory & Offer APIs)",
+        "listing_updates": "VERIFIED_SUPPORTED (Inventory & Offer APIs)",
+        "listing_removal": "VERIFIED_SUPPORTED (withdrawOffer / deleteInventoryItem)",
+        "listing_promotion": "UNVERIFIED (verify eBay Marketing API eligibility in later phase)",
+        "listing_analytics": "UNVERIFIED (verify eBay Analytics API eligibility in later phase)",
+        "listing_renewal": "UNVERIFIED (verify GTC/listing policy per category)"
+      }
+    },
+    "vinted": {
+      "integration_name": "Vinted Pro Integrations API",
+      "portal_url": null,
+      "partner_gate": "RESTRICTED_ALLOWLIST (approved Vinted Pro business accounts only; no open public API)",
+      "preliminary_status": "UNVERIFIED_RESTRICTED (high barrier; do not commit roadmap before allowlist access)",
+      "capabilities_summary": {
+        "account_connection": "RESTRICTED_ALLOWLIST",
+        "listing_retrieval": "UNVERIFIED",
+        "listing_creation": "UNVERIFIED (reported for allowlisted Pro accounts only)",
+        "listing_updates": "UNVERIFIED",
+        "listing_removal": "UNVERIFIED",
+        "listing_promotion": "UNVERIFIED",
+        "listing_analytics": "UNVERIFIED",
+        "listing_renewal": "UNVERIFIED"
+      }
+    },
+    "milanuncios": {
+      "integration_name": "No public self-serve seller API",
+      "portal_url": null,
+      "partner_gate": "Enterprise/vertical commercial negotiation only (UNVERIFIED availability)",
+      "preliminary_status": "LOW_API_FEASIBILITY (use Approach F manual/export workflow unless enterprise agreement secured)",
+      "capabilities_summary": {
+        "account_connection": "VERIFIED_UNSUPPORTED_PUBLIC",
+        "listing_retrieval": "UNVERIFIED",
+        "listing_creation": "UNVERIFIED",
+        "listing_updates": "UNVERIFIED",
+        "listing_removal": "UNVERIFIED",
+        "listing_promotion": "UNVERIFIED",
+        "listing_analytics": "UNVERIFIED",
+        "listing_renewal": "UNVERIFIED"
+      }
+    }
+  }
+}

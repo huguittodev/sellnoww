@@ -1,0 +1,150 @@
+{
+  "audit_date": "2026-12-27",
+  "project": "Sellnoww (sellnoww.com)",
+  "phase": "0.1",
+  "risks": [
+    {
+      "id": "R-01",
+      "category": "commercial_and_access",
+      "title": "Wallapop Connect Partner Approval Delayed or Denied",
+      "likelihood": "MEDIUM",
+      "impact": "CRITICAL",
+      "severity": "CRITICAL",
+      "description": "Wallapop Connect API requires commercial onboarding for Aggregator client_id/client_secret. Approval criteria, timelines, and possible fees are UNVERIFIED.",
+      "mitigation": "Initiate partner application immediately in Phase 0.2 before writing production adapter code. Keep Approach F (standalone catalog + manual checklists) as zero-blocker interim fallback and prioritize eBay (open API) as Marketplace #2.",
+      "owner": "Founder / Business"
+    },
+    {
+      "id": "R-02",
+      "category": "product_fit",
+      "title": "Customer Expectation Mismatch (No Destacar / No Auto-Republish API)",
+      "likelihood": "HIGH",
+      "impact": "CRITICAL",
+      "severity": "CRITICAL",
+      "description": "Wallapop Connect API has zero endpoints for Destacados, bump/renew, or listing views/favorites. If the first customer ONLY wanted an auto-republisher or auto-booster bot, Sellnoww cannot deliver that legitimately.",
+      "mitigation": "Conduct transparent Phase 0.2 discovery call with first customer validating willingness to pay for authorized catalog sync, slot rotation, duplicate protection, visibility checklists, and guided Destacado planning.",
+      "owner": "Founder / Product"
+    },
+    {
+      "id": "R-03",
+      "category": "policy_and_account_ban",
+      "title": "Multi-Account Duplicate Listing Policy Violation",
+      "likelihood": "MEDIUM",
+      "impact": "CRITICAL",
+      "severity": "CRITICAL",
+      "description": "Wallapop Dec 2026 Account Misuse Policy permits >1 account for verified PRO users ONLY if identical listings are NOT published across accounts. Violating this triggers deletion and suspension across linked accounts.",
+      "mitigation": "Audit first customer's 3 accounts in Phase 0.2. Enforce hard DB-level cross-account duplicate/fingerprint guardrails (`POLICY_GUARDRAIL_BLOCKED`) and require customer compliance attestation.",
+      "owner": "Product / Engineering"
+    },
+    {
+      "id": "R-04",
+      "category": "technical_auth",
+      "title": "Rotating Refresh Token Race Condition Revokes Customer Sessions",
+      "likelihood": "MEDIUM",
+      "impact": "HIGH",
+      "severity": "HIGH",
+      "description": "Wallapop enforces single-use refresh token rotation with reuse detection: presenting an old token returns `400 invalid_grant` and revokes the entire session, forcing manual re-auth. Doc TTL discrepancy (14d vs 180d) adds uncertainty.",
+      "mitigation": "Centralize all refreshes in a single `TokenManager` using PostgreSQL `SELECT ... FOR UPDATE` row locking and atomic commit before use. Alert on `invalid_grant` without retrying. Verify actual TTL in Phase 0.2.",
+      "owner": "Engineering"
+    },
+    {
+      "id": "R-05",
+      "category": "scalability",
+      "title": "Source-IP Token Rate Limit Bottleneck (174 req / 5 min / IP)",
+      "likelihood": "HIGH_AT_SCALE",
+      "impact": "HIGH",
+      "severity": "HIGH",
+      "description": "Access tokens expire every 5 minutes and `/token` is rate-limited to 174 requests per 5 min per Source IP. A single eager worker IP saturates below ~174 active accounts.",
+      "mitigation": "Use lazy refresh (refresh only on demand), in-memory TTL reuse buffer, and shard accounts across multiple dedicated worker/NAT egress IPs starting around ~120 active accounts per IP.",
+      "owner": "Engineering / Infra"
+    },
+    {
+      "id": "R-06",
+      "category": "operations_and_testing",
+      "title": "No Wallapop Sandbox / Production-Only Testing",
+      "likelihood": "CERTAIN",
+      "impact": "HIGH",
+      "severity": "HIGH",
+      "description": "Wallapop explicitly states there is no testing environment; all tests hit production. Bugs could mutate or delete live customer inventory.",
+      "mitigation": "Build `DryRunWallapopAdapter` for CI/staging. Restrict live testing to one dedicated internal Wallapop PRO test account using clearly labeled `Inactive` items. Enforce idempotency keys and kill switches.",
+      "owner": "Engineering"
+    },
+    {
+      "id": "R-07",
+      "category": "legal_and_compliance",
+      "title": "Unauthorized Automation / Scraping Liability (If Guardrails Bypassed)",
+      "likelihood": "LOW_WITH_POLICY",
+      "impact": "CRITICAL",
+      "severity": "HIGH",
+      "description": "Wallapop ToS §3.1.2 and Professional Annex prohibit unauthorized bots, scraping, and password sharing. Any workaround creates legal exposure, customer bans, and destroys partner approval chances.",
+      "mitigation": "Hard architectural prohibition: zero browser automation, zero scraping, zero password/cookie storage, zero undocumented endpoints.",
+      "owner": "Founder / Engineering"
+    },
+    {
+      "id": "R-08",
+      "category": "security",
+      "title": "OAuth Token Compromise or Cross-Tenant Data Breach",
+      "likelihood": "LOW",
+      "impact": "CRITICAL",
+      "severity": "CRITICAL",
+      "description": "A compromised DB or broken RLS policy could expose OAuth tokens for multiple merchant accounts across tenants.",
+      "mitigation": "AES-256-GCM envelope encryption with external KMS-managed KEK, worker-only `oauth_credentials` table, strict RLS on every table, automated cross-tenant tests, MFA, secret redaction in logs/Sentry, and key rotation.",
+      "owner": "Security / Engineering"
+    },
+    {
+      "id": "R-09",
+      "category": "maintenance",
+      "title": "Wallapop API Schema Changes & Deprecations",
+      "likelihood": "MEDIUM",
+      "impact": "MEDIUM",
+      "severity": "MEDIUM",
+      "description": "Connect API is actively evolving (e.g., Dec 2026 added `PUT /items/{id}/stock`, deprecated Cars `warranty` attribute effective 2027-01-14; API version still marked `0.0.1`).",
+      "mitigation": "Isolate Wallapop behind adapter boundary, monitor `/pages/updates` monthly, cache/refresh category attribute schemas dynamically, and validate payloads strictly before calling API.",
+      "owner": "Engineering"
+    },
+    {
+      "id": "R-10",
+      "category": "customer_financial_loss",
+      "title": "Accidental Deletion of Paid Boosted Listing (Destacado Forfeiture)",
+      "likelihood": "MEDIUM",
+      "impact": "MEDIUM",
+      "severity": "MEDIUM",
+      "description": "Per ToS §9.3-9.5, active Destacados are non-transferable, non-refundable, and forfeited if a listing is deleted or marked sold. Connect API does not expose active Destacado status.",
+      "mitigation": "Track user-entered `manual_boost_active_until` in Sellnoww and require explicit confirmation before `DELETE` / `sold` calls; default rotation workflows to `inactivate` where appropriate.",
+      "owner": "Product / Engineering"
+    },
+    {
+      "id": "R-11",
+      "category": "privacy_gdpr",
+      "title": "GDPR / Buyer PII Over-Retention or Prohibited Data Reuse",
+      "likelihood": "MEDIUM",
+      "impact": "HIGH",
+      "severity": "HIGH",
+      "description": "Wallapop Professional Annex places strict GDPR obligations on Professional Users and prohibits building/enriching databases from extracted platform data.",
+      "mitigation": "EU-only primary hosting, DPA before public launch, strip buyer PII from webhooks/logs after fulfillment, strict per-tenant isolation (zero cross-tenant data pooling), self-service export & erasure.",
+      "owner": "Legal / Engineering"
+    },
+    {
+      "id": "R-12",
+      "category": "roadmap_expansion",
+      "title": "Restricted APIs on Future Marketplaces (Vinted / Milanuncios)",
+      "likelihood": "HIGH",
+      "impact": "MEDIUM",
+      "severity": "MEDIUM",
+      "description": "Vinted Pro API is restricted/allowlisted; Milanuncios has no public self-serve seller API. Multi-marketplace promise could stall if pitched as fully automated day 1.",
+      "mitigation": "Sequence Marketplace #2 as eBay (open official REST API). Keep Vinted & Milanuncios on Approach F manual export workflows unless official partner agreements are obtained.",
+      "owner": "Founder / Product"
+    },
+    {
+      "id": "R-13",
+      "category": "commercial_pricing",
+      "title": "Unverified Wallapop PRO / Partner Cost Stack Squeezing Margins",
+      "likelihood": "MEDIUM",
+      "impact": "MEDIUM",
+      "severity": "MEDIUM",
+      "description": "Customers already pay Wallapop PRO per account (indicative ~EUR 45-68/mo each). Potential Sellnoww partner API fees remain UNVERIFIED and could affect unit economics.",
+      "mitigation": "Confirm live Wallapop PRO pricing and any Aggregator API fees in Phase 0.2 before finalizing Sellnoww subscription pricing tiers.",
+      "owner": "Founder / Finance"
+    }
+  ]
+}

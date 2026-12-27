@@ -1,0 +1,164 @@
+================================================================================
+SELLNOWW — PHASE 0.2: PHASE 0.1 ASSUMPTION REVIEW
+Impact of Newly Confirmed Free-Account & EUR 0 Budget Requirements
+================================================================================
+Project:     Sellnoww (sellnoww.com)
+Phase:       0.2 — Zero-Cost Feasibility & Free Account Validation
+Date:        2026-12-27
+Status:      Phase 0.1 files in /home/huguitto/sellnoww/research/phase-0.1/
+             are preserved completely unmodified.
+
+Evidence Classification Tags:
+  VERIFIED | UNVERIFIED | HYPOTHESIS | ASSUMPTION |
+  UNSUPPORTED | POLICY_RESTRICTED | REQUIRES_AUTHORIZATION
+
+--------------------------------------------------------------------------------
+1. TRIGGER FOR RE-EVALUATION
+--------------------------------------------------------------------------------
+Phase 0.1 assumed the initial customer operated 3 Wallapop PRO commercial
+accounts (~200 items each) and had a budget supporting ~USD 50–62/month in
+Sellnoww infrastructure plus customer-borne Wallapop PRO subscriptions.
+
+Newly confirmed first-customer requirements (2026-12-27):
+  - 2 free Wallapop accounts (NOT Wallapop PRO).
+  - ~5 listings total.
+  - Daily listing republication or reactivation to improve search visibility.
+  - Customer refuses Wallapop PRO and refuses paid promotions (Destacados).
+  - Maximum additional founder infrastructure budget: EUR 0 / month.
+  - Maximum additional initial investment: EUR 0.
+  - Customer does NOT want inventory management, advanced analytics, order
+    management, team management, or additional marketplaces.
+
+--------------------------------------------------------------------------------
+2. REVIEW OF THE 9 RECONSIDERED AREAS (SECTION 4)
+--------------------------------------------------------------------------------
+
+1. Wallapop PRO Requirements
+   Phase 0.1 Assumption: Customer has / will upgrade to Wallapop PRO.
+   Status:               INVALIDATED  [VERIFIED]
+   Impact:               The customer explicitly refuses Wallapop PRO. This
+                         eliminates: (a) non-expiring listings, (b) native
+                         manual deactivate/activate toggling, (c) multi-unit
+                         stock, (d) monthly free Destacados, (e) copy-listing
+                         PRO convenience, and (f) Connect API eligibility for
+                         listing mutations (especially /activate & /inactivate).
+
+2. Aggregator API Eligibility (Wallapop Connect OAuth 2.0 + PKCE)
+   Phase 0.1 Assumption: Aggregator flow can connect the first customer's
+                         accounts once partner credentials are approved.
+   Status:               INVALIDATED FOR THIS CUSTOMER  [UNSUPPORTED /
+                         REQUIRES_AUTHORIZATION]
+   Impact:               Connect API docs define API users as professional
+                         sellers with a commercial subscription (Wallapop PRO).
+                         Even if Sellnoww obtained Aggregator credentials,
+                         free accounts are NOT eligible for PRO-gated endpoints
+                         (`/activate`, `/inactivate`) and lack any renewal or
+                         republish endpoint.
+
+3. Commercial Partnership Requirements
+   Phase 0.1 Assumption: Worth initiating Wallapop partner onboarding now to
+                         serve customer #1.
+   Status:               INVALIDATED AS A PATH FOR CUSTOMER #1  [VERIFIED /
+                         REQUIRES_AUTHORIZATION]
+   Impact:               Commercial onboarding takes unknown time, may require
+                         existing commercial PRO merchant volume, and will not
+                         unlock free-account daily reactivation or Destacados.
+                         Partner outreach remains valid ONLY for a future PRO-
+                         paying customer segment.
+
+4. Infrastructure Costs (USD 50–62/mo in Phase 0.1)
+   Phase 0.1 Assumption: Vercel Pro ($20) + Supabase Pro ($25) + Hetzner CX22
+                         VPS (~$5–$7) is acceptable for customer #1.
+   Status:               INVALIDATED  [VERIFIED]
+   Impact:               Hard cap is EUR 0/mo and EUR 0 initial investment.
+                         Also invalidated: using Vercel Hobby as a free
+                         substitute, because Vercel Terms of Service explicitly
+                         prohibit commercial use on Hobby [POLICY_RESTRICTED].
+                         Must pivot to verified commercial-eligible zero-cost
+                         tiers (Cloudflare Pages/Workers/D1/Cron Free + Resend
+                         Free).
+
+5. Multi-Account Restrictions
+   Phase 0.1 Assumption: Verified PRO professional seller holds 3 accounts with
+                         non-overlapping inventory.
+   Status:               PARTIALLY_VALID / HIGH RISK  [POLICY_RESTRICTED /
+                         UNVERIFIED]
+   Impact:               Wallapop Dec 2026 Account Misuse Policy allows >1
+                         account ONLY for verified professional users with NO
+                         duplicate listings across accounts. Private/standard
+                         users holding 2+ accounts face suspension of secondary
+                         accounts. Free EU DSA professional verification exists,
+                         but whether moderation treats DSA-verified free
+                         accounts identically to PRO for multi-account holding
+                         is UNVERIFIED. Actual customer account status, category,
+                         and overlap are UNVERIFIED.
+
+6. Listing Rotation Functionality
+   Phase 0.1 Assumption: Slot rotation (`inactivate` -> `activate`) helps PRO
+                         sellers manage quota limits.
+   Status:               INVALIDATED FOR THIS CUSTOMER  [UNSUPPORTED]
+   Impact:               Customer has ~5 listings (far below the 200-item
+                         general free quota) and free accounts do NOT support
+                         manual deactivation/reactivation of active listings.
+                         In addition, Phase 0.1 already flagged that whether
+                         `inactivate` -> `activate` refreshes ranking recency
+                         is UNVERIFIED.
+
+7. Original MVP Scope (13 P0 features in Phase 0.1)
+   Phase 0.1 Assumption: Build catalog CRUD, SKU reconciliation, duplicate
+                         guardrail, stock sync, slot rotation, Destacados
+                         planner, webhooks, RBAC/MFA, audit log, kill switches.
+   Status:               INVALIDATED (OVER-ENGINEERED)  [VERIFIED]
+   Impact:               For 1 customer with ~5 listings and no PRO/API access,
+                         the Phase 0.1 P0 MVP is vastly oversized. Must shrink
+                         to an ultra-lean manual/assisted workflow tracker (or
+                         concierge validation with zero code first).
+
+8. PostgreSQL Job Queue (`pg-boss` / `pgmq` + `SKIP LOCKED`)
+   Phase 0.1 Assumption: Needed for reliable webhook/sync retries & schedules.
+   Status:               INVALIDATED FOR THIS CUSTOMER  [VERIFIED]
+   Impact:               Zero background API mutations or webhooks exist for
+                         free accounts. A single Cloudflare Worker Cron Trigger
+                         (free) querying D1 suffices for daily reminders.
+
+9. Dedicated VPS (Hetzner CX22 Docker Node.js Worker)
+   Phase 0.1 Assumption: Needed for serialized token refresh lock & fixed IP.
+   Status:               INVALIDATED FOR THIS CUSTOMER  [VERIFIED]
+   Impact:               Costs > EUR 0/mo and solves OAuth refresh/IP-limit
+                         problems that do not apply without Connect API tokens.
+
+--------------------------------------------------------------------------------
+3. AUDIT OF PHASE 0.1 DELIVERABLES (STILL_VALID VS INVALIDATED)
+--------------------------------------------------------------------------------
+1. WALLAPOP_FEASIBILITY_AUDIT.txt        PARTIALLY_VALID (API inventory & ToS/
+                                         DSA findings STILL_VALID; PRO-centric
+                                         recommendations INVALIDATED for #1)
+2. OFFICIAL_SOURCES.json                 STILL_VALID (supplemented by
+                                         OFFICIAL_SOURCES_0_2.json)
+3. INTEGRATION_STRATEGY_COMPARISON.json  PARTIALLY_VALID (Approach B no longer
+                                         fits #1; E remains rejected; D/F/G
+                                         elevated as only compliant options)
+4. MARKETPLACE_CAPABILITIES.json         STILL_VALID (Connect API matrix still
+                                         accurate; PRO-gated items confirmed
+                                         UNSUPPORTED on free accounts)
+5. PRELIMINARY_ARCHITECTURE.txt          INVALIDATED for #1 (keep as reference
+                                         for future paid PRO SaaS scale)
+6. SECURITY_AND_COMPLIANCE_REVIEW.txt    PARTIALLY_VALID (no-password/no-cookie,
+                                         GDPR, kill-switch & audit principles
+                                         STILL_VALID; KMS/OAuth vault unused
+                                         without API)
+7. INFRASTRUCTURE_COST_ESTIMATES.json    STILL_VALID for paid SaaS tiers;
+                                         INVALIDATED for #1 (EUR 0 cap)
+8. MVP_SCOPE.txt                         INVALIDATED for #1 (replaced by
+                                         REVISED_MVP_SCOPE.txt)
+9. RISK_REGISTER.json                    PARTIALLY_VALID (R-02 & R-03 escalated
+                                         to confirmed blockers; R-04/R-05/R-06
+                                         dormant while no API is used)
+10. HANDOFF_0_1.txt                      SUPERSEDED for customer #1 by
+                                         HANDOFF_0_2.txt (CONDITIONAL GO drops
+                                         to NO-GO for original free-account
+                                         automated requirement)
+
+================================================================================
+END OF PHASE_0_1_ASSUMPTION_REVIEW.txt
+================================================================================

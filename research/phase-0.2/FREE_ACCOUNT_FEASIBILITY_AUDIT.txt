@@ -1,0 +1,212 @@
+================================================================================
+SELLNOWW — PHASE 0.2: FREE WALLAPOP ACCOUNT FEASIBILITY AUDIT
+Capabilities, Restrictions & API Eligibility for Free (Non-PRO) Accounts
+================================================================================
+Project:     Sellnoww (sellnoww.com)
+Phase:       0.2 — Zero-Cost Feasibility & Free Account Validation
+Audit Date:  2026-12-27
+
+CRITICAL DISTINCTION:
+  Native Wallapop app/web UI features are NOT third-party API permissions.
+  Every operation below explicitly separates native UI availability from
+  authorized third-party API availability.
+
+Evidence Classification Tags:
+  VERIFIED | UNVERIFIED | HYPOTHESIS | ASSUMPTION |
+  UNSUPPORTED | POLICY_RESTRICTED | REQUIRES_AUTHORIZATION
+
+--------------------------------------------------------------------------------
+1. CAPABILITY MATRIX (13 REQUIRED OPERATIONS — SECTION 5)
+--------------------------------------------------------------------------------
+
+OP 1: Listing creation ("Subir producto")
+  - Free account (native UI):  YES  [VERIFIED]
+  - Authorized API (free):     NO   [UNSUPPORTED / REQUIRES_AUTHORIZATION]
+  - Requires Wallapop PRO:     NO (native UI); YES (API & >free category limits)
+  - Manual interaction:        YES (app/web UI)
+  - Scheduled automation OK:   NO   [POLICY_RESTRICTED — ToS §3.1.2]
+  - Usage limits:              Max 10 photos (vs 50 PRO). Free active limits:
+                               General ("Todo lo demás"): 200; Motor & Access.:
+                               50; Cars: 2; Motos: 2; Real Estate: 2; Services
+                               & Jobs: 2.  [VERIFIED — Article 360004665098]
+  - Affects visibility:        YES — newest listing appears higher in recency /
+                               relevance factors.  [VERIFIED — ToS §8.1.1]
+  - Policy compatible:         YES (if original photos, accurate data, no
+                               duplicates, non-commercial or DSA-identified)
+  - Official source:           https://ayuda.wallapop.com/hc/es-es/articles/360004665098-Subir-producto
+
+OP 2: Listing editing ("Editar producto")
+  - Free account (native UI):  YES  [VERIFIED]
+  - Authorized API (free):     NO   [UNSUPPORTED / REQUIRES_AUTHORIZATION]
+  - Requires Wallapop PRO:     NO (native UI); YES (API)
+  - Manual interaction:        YES (blocked while a sale is in progress)
+  - Scheduled automation OK:   NO   [POLICY_RESTRICTED — ToS §3.1.2]
+  - Usage limits:              No published edit count limit  [UNVERIFIED]
+  - Affects visibility:        Indirectly via better title/description/photos/
+                               shipping/price relevance match [VERIFIED].
+                               Timestamp/recency boost from editing is
+                               UNVERIFIED.
+  - Policy compatible:         YES (truthful updates)
+  - Official source:           https://ayuda.wallapop.com/hc/es-es/articles/360004665078-Editar-producto
+
+OP 3: Listing deactivation (manual hiding of an active listing)
+  - Free account (native UI):  NO   [UNSUPPORTED — PRO feature]
+  - Authorized API (free):     NO   [UNSUPPORTED — PUT /items/{id}/inactivate
+                               explicitly requires Wallapop PRO]
+  - Requires Wallapop PRO:     YES  [VERIFIED — Article 23521878501137 & API]
+  - Manual interaction:        N/A on free accounts (note: "Reservar" is
+                               reversible and free, but is NOT deactivation)
+  - Scheduled automation OK:   NO   [POLICY_RESTRICTED]
+  - Usage limits:              PRO-only
+  - Affects visibility:        Hidden items are not shown to buyers
+  - Policy compatible:         N/A (not available on free accounts)
+  - Official source:           https://ayuda.wallapop.com/hc/es-es/articles/23521878501137-Activaci%C3%B3n-y-desactivaci%C3%B3n-de-productos
+
+OP 4: Listing reactivation (general)
+  - Free account (native UI):  EXPIRED LISTINGS ONLY (every 60 days)  [VERIFIED]
+  - Authorized API (free):     NO   [UNSUPPORTED]
+  - Requires Wallapop PRO:     NO (for 60-day expired items); YES (for manually
+                               deactivated items)
+  - Manual interaction:        YES ("Reactivar producto" button in profile)
+  - Scheduled automation OK:   NO   [POLICY_RESTRICTED]
+  - Usage limits:              Only available after 2-month expiration cycle
+  - Affects visibility:        Restores visibility from Inactive -> Active;
+                               ranking reset UNVERIFIED (UI immediately prompts
+                               paid Destacado).  [VERIFIED / UNVERIFIED]
+  - Policy compatible:         YES (manual reactivation after 60-day expiry)
+  - Official source:           https://ayuda.wallapop.com/hc/es-es/articles/360011155498-Producto-caducado
+
+OP 5: Reactivation of expired listings (after 2 months / 60 days)
+  - Free account (native UI):  YES  [VERIFIED]
+  - Authorized API (free):     NO   [UNSUPPORTED / REQUIRES_AUTHORIZATION]
+  - Requires Wallapop PRO:     NO (note: PRO listings never expire automatically)
+  - Manual interaction:        YES (may require filling new mandatory fields)
+  - Scheduled automation OK:   NO   [POLICY_RESTRICTED]
+  - Usage limits:              Trigger is 2-month expiry clock (ToS §3.2.3);
+                               exempt if active Destacado, PRO, or active
+                               Wallapop Envíos transaction.
+  - Affects visibility:        Returns listing to catalog; does NOT guarantee
+                               top ranking position  [UNVERIFIED]
+  - Policy compatible:         YES
+  - Official source:           https://ayuda.wallapop.com/hc/es-es/articles/360011155498-Producto-caducado
+                               https://about.wallapop.com/condiciones-de-uso/
+
+OP 6: Reactivation of manually deactivated listings
+  - Free account (native UI):  NO   [UNSUPPORTED — PRO-only]
+  - Authorized API (free):     NO   [UNSUPPORTED — PUT /items/{id}/activate
+                               explicitly requires Wallapop PRO]
+  - Requires Wallapop PRO:     YES  [VERIFIED]
+  - Manual interaction:        N/A on free accounts
+  - Scheduled automation OK:   NO   [POLICY_RESTRICTED]
+  - Usage limits:              Requires open slot in PRO subscription
+  - Affects visibility:        Restores item to catalog; recency reset
+                               UNVERIFIED
+  - Policy compatible:         Only on PRO accounts for stock rotation
+  - Official source:           https://developers.wallapop.com/pages/guides/listing
+
+OP 7: Listing renewal (free bump / refresh timestamp of active listing)
+  - Free account (native UI):  NO   [UNSUPPORTED]
+  - Authorized API (free):     NO   [UNSUPPORTED]
+  - Requires Wallapop PRO:     Not offered as a free bump even on PRO
+  - Manual interaction:        N/A
+  - Scheduled automation OK:   NO   [UNSUPPORTED / POLICY_RESTRICTED]
+  - Usage limits:              N/A
+  - Affects visibility:        N/A (Wallapop monetizes top positioning via paid
+                               Destacados)
+  - Policy compatible:         N/A
+  - Official source:           https://developers.wallapop.com/_bundle/apis/items.json
+                               https://about.wallapop.com/condiciones-de-uso/
+
+OP 8: Listing republication
+  - Variant A — Copy sold & delivered listing:
+    * Free account (native UI): YES once sold & delivered (also highlighted as
+                                a PRO catalog benefit) [VERIFIED — 6554050272657]
+    * Authorized API (free):    NO  [UNSUPPORTED]
+  - Variant B — Delete & repost active identical listing daily:
+    * Free account (native UI): Technically clickable manually, NOT an official
+                                feature.
+    * Authorized API (free):    NO  [UNSUPPORTED]
+    * Scheduled automation OK:  NO  [POLICY_RESTRICTED — Spam / Service Misuse
+                                & Listing Standards policies]
+    * Affects visibility:       Destroys favorites/chats (Home-feed popularity
+                                signals) and triggers spam/duplicate moderation
+                                risk (account suspension / listing removal).
+    * Policy compatible:        NO  [POLICY_RESTRICTED]
+    * Official source:          https://ayuda.wallapop.com/hc/es-es/articles/6554050272657-Copia-productos-para-publicarlos-de-nuevo
+                                https://about.wallapop.com/politica-de-estandares-de-anuncio/
+                                https://about.wallapop.com/politica-de-uso-contrario-a-la-finalidad-del-servicio/
+
+OP 9: Free promotional mechanisms
+  - Free account (native UI):  LIMITED — Wallapop Club only  [VERIFIED]
+                               * Automatic & free membership.
+                               * Points earned ONLY via completed Wallapop
+                                 Envíos / locker transactions & challenges.
+                               * Spain only: redeemable for discounts on
+                                 Destacados (excludes cars, motos, jobs,
+                                 services, real estate).
+  - Authorized API (free):     NO  [UNSUPPORTED]
+  - Requires Wallapop PRO:     NO (monthly free Destacados DO require PRO)
+  - Manual interaction:        YES
+  - Scheduled automation OK:   NO  [POLICY_RESTRICTED]
+  - Usage limits:              Tied to completed shipping transactions & Club
+                               expiry (1 year per ToS §15)
+  - Affects visibility:        Only indirectly (discounted Destacado purchase)
+  - Policy compatible:         YES
+  - Official source:           https://ayuda.wallapop.com/hc/es-es/articles/38061433636753-Wallapop-Club
+
+OP 10: Listing visibility optimization (non-paid organic levers)
+  - Free account (native UI):  YES  [VERIFIED]
+                               * Descriptive title & detailed description
+                               * Original high-quality photos (up to 10 free)
+                               * Accurate category, brand, condition, hashtags
+                               * Enable Wallapop Envíos (and optional free
+                                 shipping — explicit ranking signal)
+                               * Realistic competitive price & fast chat replies
+                               * Build positive seller ratings / avoid reports
+  - Authorized API (free):     NO  [UNSUPPORTED]
+  - Requires Wallapop PRO:     NO
+  - Manual interaction:        YES
+  - Scheduled automation OK:   NO  [POLICY_RESTRICTED]
+  - Usage limits:              Standard content quality policies apply
+  - Affects visibility:        YES — directly maps to disclosed DSA Search &
+                               Home Feed parameters (no position guaranteed)
+  - Policy compatible:         YES
+  - Official source:           https://ayuda.wallapop.com/hc/es-es/articles/360004668877-Pasos-a-seguir-para-vender-en-Wallapop
+                               https://ayuda.wallapop.com/hc/es-es/articles/38292492360849-Contenido-recomendado-en-Wallapop
+                               https://ayuda.wallapop.com/hc/es-es/articles/9971072329361-Ofrece-env%C3%ADo-gratis
+
+OP 11: Authorized third-party integrations
+  - Free account:              NO  [UNSUPPORTED / REQUIRES_AUTHORIZATION]
+  - Official developer portal lists ONLY Wallapop Connect API for professional
+    sellers with a commercial subscription / partner onboarding.
+  - Official source:           https://developers.wallapop.com/pages/api-essentials/auth
+                               https://developers.wallapop.com/pages/api-essentials/direct-integrator-auth
+
+OP 12: Official API access
+  - Free account:              NO  [UNSUPPORTED / REQUIRES_AUTHORIZATION]
+  - No self-serve API keys exist for personal or free Wallapop accounts.
+  - Official source:           https://developers.wallapop.com/pages/guides/quickstart
+
+OP 13: Multiple accounts belonging to the same seller (free)
+  - Private / standard users:  NO  [POLICY_RESTRICTED]
+                               Wallapop may suspend all non-original accounts.
+  - Verified professional      CONDITIONALLY YES under policy text, ONLY if
+    users (EU DSA free ID):    identical listings are NOT posted on both
+                               accounts — HOWEVER, whether moderation grants
+                               this exception equally to non-PRO DSA-verified
+                               accounts is UNVERIFIED.
+  - Official source:           https://about.wallapop.com/politica-del-uso-indebido-de-la-cuenta/
+                               https://ayuda.wallapop.com/hc/es-es/articles/15028327631249-Identifica-tu-cuenta
+
+--------------------------------------------------------------------------------
+2. SUMMARY VERDICT FOR FREE ACCOUNTS
+--------------------------------------------------------------------------------
+Free Wallapop accounts have ZERO authorized API access, ZERO native manual
+deactivation/reactivation, ZERO free daily bump/renew mechanism, and STRICT
+prohibitions against unauthorized bots, local automation, or duplicate daily
+reposting. Only manual organic optimization, 60-day expiry reactivation, and
+Wallapop Club discounts (Spain, shipping-based) are supported natively.
+
+================================================================================
+END OF FREE_ACCOUNT_FEASIBILITY_AUDIT.txt
+================================================================================

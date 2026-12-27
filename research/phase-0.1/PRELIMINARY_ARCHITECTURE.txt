@@ -1,0 +1,266 @@
+================================================================================
+SELLNOWW — PHASE 0.1: PRELIMINARY MULTI-TENANT ARCHITECTURE
+Minimum Viable Scalable Architecture & Marketplace Abstraction Layer
+================================================================================
+Project:     Sellnoww (sellnoww.com)
+Phase:       0.1 — Architecture Blueprint Only (No Code Implemented)
+Date:        2026-12-27
+
+--------------------------------------------------------------------------------
+1. ARCHITECTURAL PRINCIPLES
+--------------------------------------------------------------------------------
+1. Boring, proven minimum viable stack that evolves cleanly from 1 customer to
+   1,000+ customers without a rewrite.
+2. Strict tenant isolation at the database layer (PostgreSQL RLS), application
+   layer, and background worker layer.
+3. Marketplace-agnostic core domain: Sellnoww owns the Master Catalog; channel
+   adapters translate to/from each marketplace's constraints and capabilities.
+4. Policy-by-design: cross-account duplicate prevention, Destacado protection,
+   and safe capability failures are architectural invariants, not UI afterthoughts.
+5. Zero premature distributed systems: start with PostgreSQL-backed job queues
+   behind a `JobQueue` port; introduce Redis + BullMQ only when throughput demands.
+
+--------------------------------------------------------------------------------
+2. HIGH-LEVEL COMPONENT TOPOLOGY
+--------------------------------------------------------------------------------
+
+  [ Browser / Operator UI ]
+            |
+            v
+  [ Vercel: Next.js App Router + TypeScript + Tailwind + shadcn/ui ]
+    - Auth session handling (Supabase Auth SSR cookies)
+    - Server Actions / API Routes (RBAC-checked, tenant-scoped)
+    - OAuth 2.0 PKCE Connect & Callback handler
+    - Fast Webhook Ingress (/api/webhooks/wallapop?route=<opaque_token>)
+      * Verifies X-Wallapop-Signature + X-Wallapop-Timestamp
+      * Enqueues raw event into PostgreSQL job table & returns 2xx in <500ms
+        (Wallapop hard SLA: 2xx within 5 seconds)
+            |
+            +----------------------------------+
+            |                                  |
+            v                                  v
+  [ Supabase (EU Region, e.g. Frankfurt) ]   [ Hetzner EU VPS (Docker) ]
+    - PostgreSQL + Row Level Security          - Node.js Worker Container
+    - Supabase Auth (MFA for admins)           - Consumes JobQueue port
+    - Supabase Storage (product images,          (MVP: pg-boss / SKIP LOCKED)
+      private buckets, signed/public CDN)      - Serialized Token Refresh Lock
+    - pg_cron / DB scheduled sweeps            - Per-seller Rate Limiter (36/s)
+                                               - Multi-IP egress pool ready
+                                                 for >150 accounts (174/5min/IP)
+            |
+            +---> [ Stripe ] (billing/subscriptions/webhooks)
+            +---> [ Resend ] (transactional email alerts & digests)
+            +---> [ Sentry ] (redacted error tracking & uptime alerts)
+
+--------------------------------------------------------------------------------
+3. CORE MULTI-TENANT DATA MODEL (CONCEPTUAL)
+--------------------------------------------------------------------------------
+Every tenant-owned table includes `org_id uuid NOT NULL` with a B-tree index and
+PostgreSQL RLS enabled.
+
+Identity & Tenancy:
+- `organizations`             (id, name, slug, billing_plan, status, kill_switch)
+- `users`                     (mapped 1:1 to auth.users)
+- `org_memberships`           (org_id, user_id, role: owner|admin|operator|viewer)
+- `super_admin_access_logs`   (actor_user_id, target_org_id, reason, ticket_id,
+                               expires_at — break-glass audited access only)
+- `subscription_entitlements` (org_id, max_accounts, max_catalog_items,
+                               max_team_members, stripe_customer_id,
+                               stripe_subscription_id, period_end)
+
+Marketplace Connections & Vault:
+- `marketplace_accounts`      (id, org_id, marketplace_code, display_name,
+                               external_seller_id, account_tier: pro|standard,
+                               status: active|needs_reauth|paused|disconnected,
+                               webhook_route_token, quota_snapshot_json,
+                               automation_enabled, kill_switch)
+- `oauth_credentials`         (account_id PK, org_id, key_version,
+                               encrypted_dek, ciphertext_access_token,
+                               ciphertext_refresh_token, access_expires_at,
+                               refresh_expires_at, last_refreshed_at,
+                               refresh_failure_count)
+  * Note: Worker-only table; NO direct browser/anon/authenticated SELECT policy.
+
+Catalog & Channel Mapping (Marketplace-Independent Core):
+- `catalog_items`             (id, org_id, sku UNIQUE per org, title, description,
+                               price_amount, currency, condition, stock_units,
+                               media_urls_json, content_fingerprint_hash,
+                               status: draft|ready|archived)
+- `channel_listings`          (id, org_id, catalog_item_id, account_id,
+                               marketplace_code, external_listing_id,
+                               external_id_sent, category_leaf_id,
+                               mapped_attributes_json, sync_state:
+                               pending|active|inactive|sold|banned|error,
+                               shipping_enabled, free_shipping,
+                               show_discount, manual_boost_active_until,
+                               last_synced_at, last_lead_at)
+- Cross-Account Duplicate Guardrail:
+  * Partial unique constraint / trigger ensuring an active `catalog_item_id`
+    (and matching normalized `content_fingerprint_hash` within the same org &
+    marketplace_code) CANNOT be published simultaneously to two different
+    `marketplace_accounts` of the same marketplace (protects against Wallapop
+    Dec 2026 Account Misuse & Duplicate Listings policies).
+
+Automation, Tasks & Operations:
+- `rotation_rules`            (id, org_id, account_id, schedule_cron,
+                               category_group_id, strategy_json, enabled)
+- `operator_tasks`            (id, org_id, account_id, channel_listing_id,
+                               task_type: apply_destacado|reauth|review_banned|
+                               manual_publish|resolve_tx_conflict,
+                               status: open|done|dismissed, due_at, payload_json)
+- `jobs` / `pg-boss` tables   (idempotency_key, org_id, account_id, job_type,
+                               payload, attempts, max_attempts, run_at, status,
+                               last_error)
+- `operation_audit_logs`      (id, org_id, actor_type: user|worker|system|admin,
+                               actor_id, account_id, action, target_type,
+                               target_id, idempotency_key, request_summary_json,
+                               result_status, error_code, created_at)
+  * Append-only; stripped of tokens/PII.
+- `notifications`             (id, org_id, user_id, channel: in_app|email,
+                               severity, template, payload_json, sent_at)
+- `platform_kill_switches`    (scope: global|marketplace|org|account, scope_id,
+                               enabled, reason, updated_by, updated_at)
+
+--------------------------------------------------------------------------------
+4. WALLAPOP-SPECIFIC ARCHITECTURAL CONSTRAINTS & SOLUTIONS
+--------------------------------------------------------------------------------
+
+A. Single-Use Rotating Refresh Token Serialization (CRITICAL)
+   Wallapop invalidates the previous refresh token on every `/token` call and
+   revokes the ENTIRE session (`400 invalid_grant`) if an old token is reused.
+   Solution:
+   1. All token refreshes go through ONE centralized `TokenManager` service.
+   2. Acquire a per-account PostgreSQL advisory lock or row lock
+      (`SELECT ... FROM oauth_credentials WHERE account_id = $1 FOR UPDATE`)
+      with a short timeout before calling `/token`.
+   3. Check again after acquiring lock whether another worker just refreshed it
+      (double-checked locking).
+   4. Call Wallapop `/token` with mandatory `User-Agent` header.
+   5. Atomically COMMIT the new encrypted `access_token` and `refresh_token`
+      to PostgreSQL BEFORE returning the token to any caller or releasing lock.
+   6. If Wallapop returns `invalid_grant`, immediately transition account to
+      `needs_reauth`, pause account jobs, and trigger operator alert — DO NOT
+      retry blindly.
+
+B. Source-IP Token Endpoint Rate Limit (174 req / 5 min / IP)
+   With a 5-minute access token TTL:
+   - Eagerly refreshing all accounts every 4.5 min exhausts 174 req/5min at
+     ~156–174 connected active accounts on ONE egress IP.
+   - Solution (3 layers):
+     1. LAZY refresh: only refresh an account's access token when an actual
+        API call or webhook-triggered sync needs it (no blind polling cron).
+     2. Token reuse window: cache valid decrypted access tokens in worker
+        memory (TTL = remaining seconds minus 30s safety buffer) so bursts of
+        API calls share a single refresh.
+     3. Horizontal egress scaling: once approaching ~120 active refreshing
+        accounts per egress IP (~70% headroom), pin subsets of accounts to
+        separate worker/NAT egress IPs (consistent hash by `account_id`).
+        * 1 egress IP:  safe up to ~120 active accounts
+        * 3 egress IPs: safe up to ~360 active accounts
+        * 25 egress IPs / NAT pool: safe up to ~3,000+ active accounts
+
+C. Per-Seller Resource Rate Limit (36 req / sec / seller)
+   - Implement a token-bucket limiter keyed by `account_id` inside the worker
+     (default cap: 15–20 req/s per seller for safety headroom, burst-friendly).
+   - Respect HTTP `429` with jittered exponential backoff and `Retry-After`.
+
+D. Webhook Ingestion SLA (<5 seconds)
+   - Endpoint: `POST /api/webhooks/wallapop?id=<opaque_random_route_token>`
+     (never expose sequential DB IDs or emails in the URL).
+   - Step 1: Lookup account by `webhook_route_token` (indexed).
+   - Step 2: Verify `X-Wallapop-Signature` HMAC + `X-Wallapop-Timestamp`
+     replay window (reject stale >5 min signatures).
+   - Step 3: Insert deduplicated event into `webhook_inbox` + enqueue job.
+   - Step 4: Return `200 OK` immediately (target <300ms).
+   - Step 5: Background worker processes event idempotently.
+
+E. No Sandbox / Production-Only Testing Mitigation
+   - Build a `DryRunWallapopAdapter` (validates request schemas, logs diffs,
+     simulates limits/errors, performs zero external mutations) for CI/staging.
+   - For real integration tests (Phase 0.2/1), use ONE dedicated internal
+     Wallapop PRO test account and publish items with clearly marked test SKUs
+     kept `Inactive` whenever possible.
+
+--------------------------------------------------------------------------------
+5. TECHNOLOGY STACK EVALUATION
+--------------------------------------------------------------------------------
+| Technology            | Assessment   | Role / Recommendation                 |
+|-----------------------|--------------|---------------------------------------|
+| Next.js (App Router)  | RECOMMENDED  | Web UI, SSR, OAuth callback, webhooks |
+| TypeScript (strict)   | RECOMMENDED  | Shared contracts, adapter types       |
+| Tailwind CSS          | RECOMMENDED  | Rapid, consistent responsive UI       |
+| shadcn/ui             | RECOMMENDED  | Accessible SaaS tables/forms/dialogs  |
+| Supabase PostgreSQL   | RECOMMENDED  | Primary DB, RLS, JSONB, job queue     |
+| Supabase Auth         | RECOMMENDED  | Auth, sessions, MFA, magic link/email |
+| Supabase RLS          | RECOMMENDED  | Hard DB-level tenant isolation        |
+| Node.js (LTS)         | RECOMMENDED  | Background worker runtime             |
+| Docker                | RECOMMENDED  | Reproducible VPS worker deployment    |
+| Vercel                | RECOMMENDED  | Zero-ops Next.js hosting & previews   |
+| Hetzner VPS (EU)      | RECOMMENDED  | Cost-efficient workers + fixed egress |
+| Stripe                | RECOMMENDED  | SaaS subscriptions, portal, taxes     |
+| Resend                | RECOMMENDED  | Transactional alerts & task digests   |
+| BullMQ + Redis        | DEFER TO P1+ | Overkill for 1-10 customers; add at   |
+|                       |              | ~100+ customers / high concurrency    |
+
+--------------------------------------------------------------------------------
+6. BULLMQ + REDIS VS POSTGRESQL-BASED JOB SCHEDULING (MVP COMPARISON)
+--------------------------------------------------------------------------------
+| Dimension              | PostgreSQL Jobs (pg-boss / pgmq) | BullMQ + Redis         |
+|------------------------|----------------------------------|------------------------|
+| Extra Infrastructure   | NONE (reuses Supabase Postgres)  | Redis instance required|
+| Extra Monthly Cost     | $0 (MVP)                         | $10–$60+/mo (managed)  |
+| Transactional Enqueue  | YES (atomic w/ DB state writes)  | NO (dual-write risk)   |
+| Locking / Retries/DLQ  | YES (SKIP LOCKED, backoff, DLQ)  | YES (richer UI/flows)  |
+| Throughput Ceiling     | Comfortably ~50–200 jobs/sec     | Thousands of jobs/sec  |
+| Ops Complexity (MVP)   | Very Low (single backup/restore) | Medium (2 state stores)|
+| Scheduled / Cron Jobs  | Built-in (`pg-boss` schedules)   | Built-in (repeatables) |
+| Migration Path         | Wrap behind `JobQueue` port      | Swap adapter at scale  |
+
+RECOMMENDATION:
+  Use **PostgreSQL-backed jobs (`pg-boss` or `pgmq` + `SELECT ... FOR UPDATE
+  SKIP LOCKED`)** inside a single Dockerized Node.js worker on a Hetzner EU
+  CX22 VPS for MVP (1–30 accounts). Wrap all enqueue/dequeue calls behind a
+  thin `JobQueue` interface (`enqueue`, `schedule`, `process`, `cancel`).
+  Migrate to **BullMQ + Redis** only when sustained webhook/sync load reaches
+  ~100+ customers (300+ accounts) or DB polling load becomes measurable.
+
+--------------------------------------------------------------------------------
+7. MARKETPLACE ABSTRACTION LAYER DESIGN
+--------------------------------------------------------------------------------
+Separate core domain logic from marketplace specifics using a Ports & Adapters
+pattern (do NOT implement in Phase 0.1):
+
+  src/core/catalog/        -> Master SKU CRUD, media, fingerprinting
+  src/core/guardrails/     -> Duplicate checker, Destacado protection, kill switch
+  src/core/jobs/           -> JobQueue port + PostgresJobQueue implementation
+  src/core/security/       -> Envelope encryption, TokenManager lock, audit logs
+  src/marketplaces/
+    registry.ts            -> Maps marketplace_code -> Adapter + Manifest
+    ports.ts               -> MarketplaceAdapter interface + canonical DTOs
+    errors.ts              -> Typed safe-failure errors (CAPABILITY_UNSUPPORTED,
+                              CAPABILITY_UNAUTHORIZED, POLICY_GUARDRAIL_BLOCKED,
+                              RATE_LIMITED, SESSION_REVOKED_REAUTH_REQUIRED)
+    adapters/
+      wallapop/            -> Connect API adapter (lazy OAuth, rate bucket)
+      wallapop-dryrun/     -> Schema-validating zero-mutation simulator
+      ebay/                -> Future Phase 2+ (Sell APIs)
+      vinted/              -> Future (only if allowlisted; else manual-only)
+      milanuncios/         -> Manual export/checklist adapter (Approach F)
+
+Every adapter exposes:
+  - `getCapabilities(): CapabilityManifest`
+  - `getAuthUrl(state, pkce)` / `exchangeCode(...)` / `refreshTokens(...)`
+  - `getAccountStatus(ctx)` / `getQuotas(ctx)`
+  - `listCategories(ctx)` / `getCategoryAttributes(ctx, categoryId)`
+  - `listListings(ctx, cursor)` / `getListing(ctx, externalId)`
+  - `createListing(ctx, canonicalItem)` / `updateListing(ctx, ...)`
+  - `updateStock(ctx, ...)` / `activateListing(...)` / `inactivateListing(...)`
+  - `markSold(...)` / `deleteListing(...)`
+  - `renewListing(...)`     -> throws CAPABILITY_UNSUPPORTED on Wallapop
+  - `promoteListing(...)`   -> throws CAPABILITY_UNSUPPORTED on Wallapop
+  - `getAnalytics(...)`     -> throws CAPABILITY_UNSUPPORTED on Wallapop
+  - `verifyAndNormalizeWebhook(headers, rawBody)`
+
+================================================================================
+END OF PRELIMINARY_ARCHITECTURE.txt
+================================================================================

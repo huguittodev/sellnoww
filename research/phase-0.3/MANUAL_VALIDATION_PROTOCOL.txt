@@ -1,0 +1,96 @@
+================================================================================
+SELLNOWW — PHASE 0.3: MANUAL VALIDATION PROTOCOL
+Safe, Controlled Experiment — 1 Account, 1 Existing Listing (NOT EXECUTED)
+================================================================================
+Project:     Sellnoww (sellnoww.com)
+Phase:       0.3 — Validation Planning Only (Zero Live Mutations Executed)
+Date:        2026-12-27
+Status:      NOT EXECUTED — REQUIRES EXPLICIT HUMAN APPROVAL
+
+--------------------------------------------------------------------------------
+1. GUARDRAILS & AUTHORIZED SCOPE
+--------------------------------------------------------------------------------
+- Executed 100% manually by the **legitimate account owner** inside the
+  official Wallapop mobile app or web interface.
+- ZERO scripts, bots, browser extensions, scrapers, or third-party credentials.
+- 1 authorized account + 1 existing real listing genuinely offered for sale.
+- Legitimate operations ONLY:
+  * Test 1: One genuine listing edit (e.g., clarifying description, improving
+    photo order, or enabling Wallapop Envíos — NOT dummy dot/space spam edits).
+  * Test 2 (Optional, natural lifecycle only): Natural 60-day expiry
+    reactivation ("Reactivar producto") ONLY when the item actually expires.
+- **PROHIBITED**: Do NOT repeatedly delete and recreate identical active
+  listings. Do NOT test on accounts/items with active paid Destacados.
+
+--------------------------------------------------------------------------------
+2. MEASUREMENT TEMPLATE (12 REQUIRED DATA POINTS)
+--------------------------------------------------------------------------------
+Record BEFORE (T0) and AFTER (T1 = +1h, T2 = +24h) in a plain spreadsheet/note:
+
+| #  | Field                               | T0 (Baseline) | T1 (+1h) | T2 (+24h) |
+|----|-------------------------------------|---------------|----------|-----------|
+| 1  | Listing identifier (URL / item ID)  |               |          |           |
+| 2  | Original publication date (if shown)|               |          |           |
+| 3  | Listing status (Active/Inactive)    |               |          |           |
+| 4  | Exact search query                  |               |          |           |
+| 5  | Search sorting mode                 | Relevancia /  | same     | same      |
+|    |                                     | Novedades     |          |           |
+| 6  | Active search filters (cat/price/   |               |          |           |
+|    | shipping/condition/distance)        |               |          |           |
+| 7  | Geographic context (postal code/km) |               |          |           |
+| 8  | Baseline search position (rank/page)|               |          |           |
+| 9  | Existing favorites count (if shown) |               |          |           |
+| 10 | Post-operation search position      | N/A           |          |           |
+| 11 | Post-operation listing status       | N/A           |          |           |
+| 12 | Listing identifier changed? (Y/N)   | N/A           |          |           |
+
+(Also note open chat count subjectively as preserved Y/N — do NOT screenshot or
+share private buyer messages.)
+
+--------------------------------------------------------------------------------
+3. CONFOUNDING-FACTOR CONTROLS (7 REQUIRED)
+--------------------------------------------------------------------------------
+1. Personalized search results: Run search observations in a **logged-out
+   incognito/private browser window** (never from the seller's own logged-in
+   history).
+2. Geographic differences: Fix the exact same postal code / city & radius for
+   every check.
+3. Changes in competing listings: Note total visible result count and count how
+   many *new* competitor items appeared above/below between T0 and T2.
+4. Search sorting differences: Always record "Relevancia" AND "Novedades"
+   separately using identical filters.
+5. Time elapsed between observations: Check at consistent intervals (+1h, +24h)
+   and avoid weekend-vs-weekday skew if repeating.
+6. Paid promotions: Exclude sponsored/"Destacado" cards when counting organic
+   rank, AND note how many Destacados appear above the listing.
+7. Organic ranking fluctuations: Repeat across a 2nd independent genuine item
+   or separate day before drawing even directional conclusions.
+
+NON-CAUSATION DISCLAIMER:
+  A single ranking observation does NOT prove causation. Wallapop's DSA
+  disclosures confirm search ranking combines relevance, recency, proximity,
+  shipping, and Destacados, and may change at any time (ToS §8.1.1).
+
+--------------------------------------------------------------------------------
+4. SUCCESS, FAILURE & ABORT CRITERIA
+--------------------------------------------------------------------------------
+- Operation Evidence Confirmed: Only when T0, T1, T2 are logged cleanly with
+  listing ID, status, and favorites/chat preservation verified.
+- Ranking Uplift Hypothesis Supported (Directional ONLY): Sustained upward
+  movement in identical logged-out "Relevancia" or "Novedades" checks relative
+  to organic peers (NOT merely returning from Hidden -> Active after expiry).
+- Hypothesis Rejected: Listing stays anchored to original rank/date despite
+  the legitimate edit or expiry reactivation.
+- SAFE ABORT: Stop immediately if Wallapop displays any warning, CAPTCHA,
+  moderation notice, or listing removal. Leave account untouched.
+
+--------------------------------------------------------------------------------
+5. HUMAN APPROVAL SIGN-OFF (REQUIRED BEFORE EXECUTION)
+--------------------------------------------------------------------------------
+[ ] Approved by founder / account owner?    Date: ____________
+[ ] Exact operation approved: [ ] Genuine edit  [ ] Natural 60-day reactivation
+[ ] Confirmed NO passwords/cookies/private chats will be recorded.
+
+================================================================================
+END OF MANUAL_VALIDATION_PROTOCOL.txt
+================================================================================

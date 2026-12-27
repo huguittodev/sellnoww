@@ -1,0 +1,165 @@
+================================================================================
+SELLNOWW — PHASE 1.0 HANDOFF DOCUMENT
+Python Project Foundation & Production-Ready Core Architecture
+================================================================================
+Project:     Sellnoww (sellnoww.com)
+Phase:       1.0 — Local Python Foundation (No Deployment, No Real API)
+Date:        2026-12-27
+Verdict:     READY FOR REVIEW
+
+--------------------------------------------------------------------------------
+1. INITIAL REPOSITORY STATE
+--------------------------------------------------------------------------------
+- Branch:     main (HEAD at d6e1cb9 Initial commit)
+- Status:     Only untracked `research/` existed (phase-0.1: 10 files,
+              phase-0.2: 14 files, phase-0.3: 6 files) + minimal README.md.
+- Toolchain:  Python 3.12.3, sqlite3 3.45.1, zoneinfo (Europe/Madrid OK),
+              python3.12-venv, pip 24.0 (upgraded to 26.3.1 in .venv).
+- Preservation: All 30 prior research files remain untouched.
+
+--------------------------------------------------------------------------------
+2. IMPLEMENTATION SUMMARY
+--------------------------------------------------------------------------------
+Implemented a lightweight, typed, modular Python 3.12 CLI foundation with:
+- Centralized Pydantic v2 configuration (`config.py`) with safe .env parsing,
+  `dry_run=True` default, `adapter="mock"` enforcement, safe path validation
+  (outside `src/sellnoww/`), and fail-safe errors for unavailable real adapters.
+- Typed exception hierarchy (`exceptions.py`) with deterministic exit codes.
+- Minimal validated domain models (`domain/`):
+  * `Account` (extra="forbid" — forbids passwords, cookies, tokens).
+  * `Listing` (integer minor currency units + Decimal helper; rejects float
+    and bool prices; `PhotoReference` blocks path traversal/absolute paths;
+    decoupled `marketplace_attributes`).
+  * `Execution` (explicit state machine & transition validation).
+- SQLite foundation (`database/`):
+  * WAL mode, `foreign_keys=ON`, 5000ms busy timeout, explicit transactions.
+  * Versioned SQL migration runner (`0001_initial.sql`) with SHA-256 checksum
+    verification and idempotent `schema_migrations` tracking.
+  * Schema covers `accounts`, `listings`, `listing_photos`, `executions`.
+- Marketplace adapter contract (`marketplaces/`):
+  * `MarketplaceAdapter` ABC with explicit `CapabilityManifest`.
+  * Deterministic in-memory `MockMarketplaceAdapter` (never touches network,
+    marks outputs `[SIMULATED]`, declares `RENEW_LISTING` unsupported by default).
+  * Registry `get_adapter()` rejects real unavailable marketplaces safely.
+- Infrastructure (`infrastructure/`):
+  * Private `0o700` runtime dir creation + disk/memory inspection helpers.
+  * Console + rotating file logging with `execution_id` and secret/description
+    redaction filter.
+- CLI (`cli.py`): `--help`, `--version`, `init`, `doctor`, `status`, `dry-run`.
+  `doctor` explicitly marks `cloud_billing` and
+  `real_marketplace_authorization` as `NOT CHECKED`.
+
+--------------------------------------------------------------------------------
+3. ARCHITECTURAL DECISIONS
+--------------------------------------------------------------------------------
+- Single direct runtime dependency (`pydantic>=2.10,<3.0`) to keep RSS minimal
+  (~33.5 MiB peak on dry-run) for a ~1 GB RAM Debian 13 server.
+- Standard library `sqlite3` (no SQLAlchemy / no pool) + raw versioned SQL.
+- Standard library `argparse`, `logging`, `pathlib`, `zoneinfo`.
+- `account_id` used as initial ownership boundary; no SaaS auth/billing/teams.
+- No Cron, web server, Redis, Celery, Docker, frontend, or browser automation.
+
+--------------------------------------------------------------------------------
+4. FILES CREATED / MODIFIED
+--------------------------------------------------------------------------------
+Modified:
+  - README.md
+
+Created (Config / Root):
+  - .gitignore
+  - .env.example
+  - pyproject.toml
+  - requirements-lock.txt
+
+Created (Source — src/sellnoww/):
+  - __init__.py, __main__.py, cli.py, config.py, exceptions.py
+  - domain/__init__.py, account.py, listing.py, execution.py
+  - database/__init__.py, connection.py, migrator.py
+  - database/migrations/__init__.py, 0001_initial.sql
+  - marketplaces/__init__.py, base.py, mock.py
+  - infrastructure/__init__.py, filesystem.py, logging.py
+
+Created (Tests — tests/):
+  - conftest.py
+  - unit/test_config.py, test_domain.py, test_marketplaces.py,
+    test_logging.py, test_filesystem.py
+  - integration/test_database.py, test_cli.py
+
+Created (Evidence — research/phase-1.0/):
+  - HANDOFF_1_0.txt
+  - VALIDATION_RESULTS.json
+  - RESOURCE_USAGE.json
+
+(Local-only ignored artifacts: .venv/, .pytest_cache/, .ruff_cache/, egg-info)
+
+--------------------------------------------------------------------------------
+5. DEPENDENCIES INTRODUCED
+--------------------------------------------------------------------------------
+Runtime:
+  - pydantic==2.14.4 (+ pydantic_core==2.50.5, annotated-types==0.8.0,
+    typing_extensions==4.16.0, typing-inspection==0.4.5)
+Dev (optional `[dev]` extra):
+  - pytest==8.4.2 (+ iniconfig==2.3.1, packaging==26.4, pluggy==1.7.0,
+    Pygments==2.21.1)
+  - ruff==0.17.8
+
+--------------------------------------------------------------------------------
+6. ACTUAL VALIDATION & MEASUREMENTS
+--------------------------------------------------------------------------------
+- `.venv/bin/ruff check src tests`          -> Exit 0 ("All checks passed!")
+- `.venv/bin/ruff format --check src tests` -> Exit 0 ("27 files already formatted")
+- `.venv/bin/pytest -v`                     -> Exit 0 ("38 passed in 0.32s")
+- All CLI commands (`--help`, `--version`, `init` x2, `doctor`, `status` x2,
+  `dry-run`)                                -> Exit 0
+- Negative check (`SELLNOWW_ADAPTER=wallapop status`) -> Exit 7
+  (`ERROR [MARKETPLACE_AUTHORIZATION_UNAVAILABLE]`)
+- CLI startup (`--version`, avg of 5)       -> 109.0 ms (measured)
+- Clean initial SQLite DB size              -> 73,728 bytes / 72 KiB (measured)
+- `dry-run` duration / peak RSS             -> 104.1 ms / 34,280 KiB (33.48 MiB)
+
+--------------------------------------------------------------------------------
+7. SECURITY VERIFICATION
+--------------------------------------------------------------------------------
+- Dry-run enabled by default; mock is the only executable adapter.
+- Account model forbids passwords, cookies, tokens (`extra="forbid"`).
+- PhotoReference rejects absolute paths and `..` traversal.
+- Config rejects runtime paths inside `src/sellnoww/`.
+- Runtime dirs created with `0o700` permissions on POSIX.
+- Log filter redacts secrets, Bearer tokens, cookies, and listing descriptions.
+- Zero credentials, `.env`, `.sqlite3`, `.log`, or `.venv` files tracked by Git.
+- Zero external network calls or real marketplace operations executed.
+
+--------------------------------------------------------------------------------
+8. LIMITATIONS & UNRESOLVED INTEGRATION BLOCKERS
+--------------------------------------------------------------------------------
+- Phase 1.0 implements NO real Wallapop adapter and NO CRUD repository layer.
+- Authorized free-account Wallapop integration for daily listing republication
+  remains UNVERIFIED / BLOCKED (see Phases 0.1–0.3).
+- Real customer workflow evidence (questionnaire & screen recording) remains
+  pending from Phase 0.3.
+- GCP `sellnoww-server` billing status, architecture, swap, Python, SQLite,
+  Cron, and timezone configuration have NOT been checked remotely.
+- Mock execution is synthetic only and does NOT prove real marketplace support.
+
+--------------------------------------------------------------------------------
+9. RECOMMENDED PHASE 1.1 SCOPE (DO NOT START WITHOUT APPROVAL)
+--------------------------------------------------------------------------------
+- Implement SQLite repository layer (CRUD for Account, Listing + PhotoReference,
+  Execution) with local photo storage checksum verification (`sha256`).
+- Add CLI subcommands to import/manage local accounts & listings (offline-safe).
+- Decide on real integration track ONLY once Phase 0.3 customer evidence and/or
+  Wallapop direct response arrive (avoid building unauthorized automation).
+- Optional (separate approval): verify `sellnoww-server` readiness & GCP billing.
+
+--------------------------------------------------------------------------------
+10. HUMAN VERIFICATION CHECKLIST
+--------------------------------------------------------------------------------
+[ ] Review `git diff` / `git status` before authorizing any Git commit.
+[ ] Confirm GCP `sellnoww-server` billing, swap, timezone, and Python 3.12+.
+[ ] Decide whether to authorize Phase 1.1 (local SQLite repository layer).
+[ ] Resolve Phase 0.3 customer workflow questionnaire & Wallapop inquiry.
+
+STATUS: STOPPED after Phase 1.0. No Git commit created. Awaiting review.
+================================================================================
+END OF HANDOFF_1_0.txt
+================================================================================

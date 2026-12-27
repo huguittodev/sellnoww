@@ -1,0 +1,176 @@
+================================================================================
+SELLNOWW — PHASE 0.2: LISTING REACTIVATION & RANKING AUDIT
+Comparison of Listing Actions, Timestamp/Ranking Effects & Validation Protocol
+================================================================================
+Project:     Sellnoww (sellnoww.com)
+Phase:       0.2 — Zero-Cost Feasibility & Free Account Validation
+Audit Date:  2026-12-27
+
+Evidence Classification Tags:
+  VERIFIED | UNVERIFIED | HYPOTHESIS | ASSUMPTION |
+  UNSUPPORTED | POLICY_RESTRICTED | REQUIRES_AUTHORIZATION
+
+--------------------------------------------------------------------------------
+1. OFFICIAL RANKING & RECOMMENDATION DISCLOSURES (NON-GUARANTEE)
+--------------------------------------------------------------------------------
+Wallapop reserves the right to change ranking algorithms at any time (ToS §8.1.1).
+Sellnoww MUST NOT promise guaranteed search positions.
+
+A. Search Results — Default "Relevancia" (ToS §8.1.1–8.1.3)  [VERIFIED]
+   1. Query/filter match with title, description, and/or images.
+   2. Publication date (newer listings generally more visible).
+   3. Geographic proximity.
+   4. Shipping service availability (Wallapop Envíos).
+   +  Visibility Services (Destacados) modify Relevance order (§8.1.2).
+   User sorts: Distance, Price High-Low, Price Low-High, Newest ("Novedades").
+
+B. Home Feed Recommendations (Article 38292492360849)  [VERIFIED]
+   1. Publication date / recency.
+   2. Listing popularity (clicks, favorites, chats opened).
+   3. Buyer prior activity.
+   4. Seller characteristics (ratings count, star average, reports).
+   5. Geographic proximity.
+   6. Shipping service availability.
+   7. Active Visibility Services (Destacados).
+
+--------------------------------------------------------------------------------
+2. ACTION-BY-ACTION IMPACT MATRIX (7 ACTIONS × 8 EFFECTS — SECTION 6)
+--------------------------------------------------------------------------------
+Legend: YES = confirmed | NO = confirmed not | UNVERIFIED = not disclosed in
+official primary docs | DESTROYED = lost permanently | N/A = feature absent
+
+1. Creating a new listing (POST /items on PRO API, or manual "Vender")
+   - Changes original pub. date:   NEW timestamp created          [VERIFIED]
+   - Changes creation timestamp:   NEW timestamp created          [VERIFIED]
+   - Changes last modified ts:     NEW timestamp created          [VERIFIED]
+   - Improves search ranking:      YES (recency signal, new)      [VERIFIED]
+   - Resets listing recency:       YES (brand-new listing)        [VERIFIED]
+   - Search visibility:            Visible immediately (if slot)  [VERIFIED]
+   - Expiration clock:             Starts 2-month clock (free);   [VERIFIED]
+                                   none on PRO
+   - Favorites & buyer chats:      Starts at 0 (does not migrate) [VERIFIED]
+   - Note: Re-creating an ACTIVE identical item violates Duplicate/Spam policy
+     [POLICY_RESTRICTED].
+
+2. Editing an existing listing ("Editar producto" / PUT /items/{id})
+   - Changes original pub. date:   UNVERIFIED (no doc claims reset)
+   - Changes creation timestamp:   UNVERIFIED (likely preserved)
+   - Changes last modified ts:     YES (fields updated)           [VERIFIED]
+   - Improves search ranking:      YES only if keyword/photo/price/shipping
+                                   relevance improves [VERIFIED]; recency bump
+                                   from minor edit is UNVERIFIED
+   - Resets listing recency:       UNVERIFIED
+   - Search visibility:            Stays visible (blocked during active sale)
+   - Expiration clock:             ToS §3.2.3 cites pub. or last reactivation
+                                   only — edit reset is UNVERIFIED
+   - Favorites & buyer chats:      Preserved                      [VERIFIED]
+
+3. Reactivating an expired listing (after 60 days — "Reactivar producto")
+   - Changes original pub. date:   UNVERIFIED (official docs do NOT state it
+                                   resets search-ranking publication date)
+   - Changes creation timestamp:   UNVERIFIED
+   - Changes last modified ts:     YES (status Inactive->Active)  [VERIFIED]
+   - Improves search ranking:      UNVERIFIED (Help Center 360011155498
+                                   immediately recommends buying a Destacado
+                                   to place item in top positions)
+   - Resets listing recency:       UNVERIFIED
+   - Search visibility:            Restored (hidden -> visible)   [VERIFIED]
+   - Expiration clock:             Resets 2-month clock           [VERIFIED —
+                                   ToS §3.2.3]
+   - Favorites & buyer chats:      Preserved on same listing ID   [VERIFIED /
+                                   confirm empirically in controlled test]
+
+4. Reactivating a manually deactivated listing (PRO-only)
+   - Free account availability:    NO [UNSUPPORTED — PRO required]
+   - Changes original pub. date:   UNVERIFIED (not disclosed in Connect API docs)
+   - Changes creation timestamp:   UNVERIFIED
+   - Changes last modified ts:     YES (status Inactive->Active)  [VERIFIED]
+   - Improves search ranking:      UNVERIFIED
+   - Resets listing recency:       UNVERIFIED
+   - Search visibility:            Restored (hidden -> visible)   [VERIFIED]
+   - Expiration clock:             N/A (PRO listings do not expire)
+   - Favorites & buyer chats:      UNVERIFIED on API toggle
+
+5. Renewing a listing (free bump / refresh without deleting)
+   - Availability:                 NO — feature does NOT exist    [UNSUPPORTED]
+   - All 8 effects:                N/A (UNSUPPORTED)
+
+6. Republishing a listing
+   - Sub-case A: Copy after sold & delivered (Article 6554050272657)
+     Creates a NEW listing (same effects as Action #1); safe because original
+     is already sold/delivered.  [VERIFIED]
+   - Sub-case B: Delete & repost active identical item daily
+     Creates a NEW listing (recency boost hypothetically obtained) BUT:
+     * Destroys all favorites & active buyer chats [DESTROYED / VERIFIED].
+     * Forfeits any paid Destacados [VERIFIED — ToS §9.4].
+     * Violates Service Misuse (spam / repetitive publishing) and risks
+       Duplicate Listings enforcement & account suspension [POLICY_RESTRICTED].
+
+7. Purchasing a promoted listing ("Destacar")
+   - Changes original pub. date:   NO (adds paid Visibility layer) [VERIFIED]
+   - Changes creation timestamp:   NO                              [VERIFIED]
+   - Changes last modified ts:     UNVERIFIED
+   - Improves search ranking:      YES (explicitly modifies Relevance & Home
+                                   feed placement; top positions)  [VERIFIED]
+   - Resets listing recency:       NO (separate paid boost flag)   [VERIFIED]
+   - Search visibility:            Promoted ("Destacado" badge)    [VERIFIED]
+   - Expiration clock:             Exempt from 60-day expiry while active
+                                   [VERIFIED — Article 360011155498]
+   - Favorites & buyer chats:      Preserved; typically increased  [VERIFIED]
+   - Customer fit:                 REJECTED by customer (no paid promotions).
+
+--------------------------------------------------------------------------------
+3. IS DAILY REACTIVATION AN OFFICIALLY SUPPORTED VISIBILITY MECHANISM?
+--------------------------------------------------------------------------------
+Answer: **NO.**  [UNSUPPORTED / POLICY_RESTRICTED]
+- Free accounts cannot manually deactivate and reactivate active listings daily.
+- No official Wallapop documentation states that reactivation resets search
+  ranking position or publication date.
+- Deleting and reposting active listings daily risks spam/duplicate enforcement
+  and permanently destroys favorites and buyer conversations.
+- Official visibility placement boosts on Wallapop are paid *Destacados*.
+
+--------------------------------------------------------------------------------
+4. CONTROLLED, AUTHORIZED VALIDATION PROCEDURE (DO NOT EXECUTE IN PHASE 0.2)
+--------------------------------------------------------------------------------
+Purpose: Empirically answer the remaining UNVERIFIED questions (e.g., whether
+editing title/price or reactivating an expired free listing shifts position
+under "Relevancia" or "Novedades") WITHOUT violating Wallapop ToS, using bots,
+or endangering the customer's main listings.
+
+Prerequisites (ALL required before running):
+  1. Explicit human approval.
+  2. One single legitimate, verified account (no duplicate/throwaway farm).
+  3. One single REAL low-priority item genuinely for sale (no fake test spam).
+  4. Zero automation scripts, zero bots, zero scraping tools — 100% manual
+     observation via the standard Wallapop mobile/web app.
+  5. Do NOT delete-and-repost an active identical item.
+
+Protocol (3 steps, 100% manual, ~10 min total across natural lifecycle):
+  Step A — Baseline Snapshot (Day 0):
+    Record item URL, category, exact search keyword, location filter, sort mode
+    ("Relevancia" AND "Novedades"), current position/page in results, favorites
+    count, views (if shown in native app), and open chat count.
+  Step B — Minor Legitimate Edit Test (Day 1):
+    Make one genuine improvement (e.g., refine description/photo order or
+    enable Wallapop Envíos if absent). Wait 1–2 hours; record the same metrics
+    manually. Check whether "Novedades" position moved and whether chats/
+    favorites remained intact.
+  Step C — Natural 60-Day Expiry Reactivation Observation (Day 60+):
+    If the item expires naturally (do NOT force/spam), manually click
+    "Reactivar producto" and record position under "Relevancia" & "Novedades",
+    plus whether favorites/chats remain intact.
+
+Success Criteria for Hypothesis Test:
+  - Test confirms hypothesis ONLY if reproducible position movement is observed
+    under the same incognito/logged-out location filter and sort mode.
+  - Failure / Rejection: if position remains unchanged (e.g., anchored to
+    original creation date), close the editing/reactivation hypothesis
+    definitively.
+
+STOP RULE: Immediately abort if any moderation warning or policy notice appears.
+Do NOT execute this procedure during Phase 0.2.
+
+================================================================================
+END OF LISTING_REACTIVATION_AND_RANKING_AUDIT.txt
+================================================================================

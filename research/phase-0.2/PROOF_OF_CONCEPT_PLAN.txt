@@ -1,0 +1,102 @@
+================================================================================
+SELLNOWW — PHASE 0.2: PHASE 0.3 PROOF-OF-CONCEPT (PoC) PLAN
+Minimal, Safe, EUR 0 Validation Plan (DO NOT IMPLEMENT YET)
+================================================================================
+Project:     Sellnoww (sellnoww.com)
+Phase:       0.2 — Planning Only (Phase 0.3 Requires Explicit Human Approval)
+Date:        2026-12-27
+
+CRITICAL DISCLAIMER:
+  Because NO authorized Wallapop API exists for free accounts, a Phase 0.3
+  software PoC uses a **SimulatedWallapopAdapter** plus a human-in-the-loop
+  workflow. A simulated adapter validates Sellnoww's UX, scheduling, honesty
+  labels, duplicate guardrails, and emergency stop — **it does NOT validate
+  real Wallapop API integration.**
+
+--------------------------------------------------------------------------------
+1. POC CONSTRAINTS (SECTION 13)
+--------------------------------------------------------------------------------
+- Cost: EUR 0.00 initial, EUR 0.00/month (Cloudflare Free + Resend Free or
+  local-only test mode).
+- Authorization: Uses ZERO unauthorized endpoints, ZERO bots, ZERO scraping.
+- Real accounts: Explicit written human approval required before ANY manual
+  interaction with a real Wallapop listing.
+- Credentials: ZERO Wallapop passwords, 2FA codes, or cookies collected.
+- Scope progression: Validate **1 account** before introducing a 2nd account;
+  validate **1 listing** before expanding to the remaining ~4 listings.
+
+--------------------------------------------------------------------------------
+2. TWO-TRACK MINIMAL POC DESIGN
+--------------------------------------------------------------------------------
+
+TRACK A — Human-in-the-Loop + Simulated Adapter Prototype (EUR 0, Zero Live Risk)
+  Goal: Validate end-to-end UX, daily Cron reminder reliability, honest status
+        reporting, duplicate warning, and Emergency Pause.
+  Components:
+  1. `SimulatedWallapopAdapter` returning deterministic mock capability
+     manifests (`free_account_api = UNSUPPORTED`, `daily_republish =
+     UNSUPPORTED`, `manual_reminder = SUPPORTED`).
+  2. Cloudflare D1 Free + 1 Worker Cron Trigger + Resend Free (test inbox).
+  3. Test Sequence:
+     - Day 1: Onboard 1 mock account profile -> add 1 mock listing -> enable
+              1 daily reminder schedule.
+     - Day 2: Confirm Cron Trigger fires on schedule, logs `reminded` (NOT
+              `automated_success`), and sends 1 email digest with direct link.
+     - Day 3: User clicks link & marks task `completed_by_user`; verify
+              Activity log records exact distinction.
+     - Day 4: Add 2nd profile + attempt duplicate listing title/URL -> confirm
+              Policy Warning fires.
+     - Day 5: Toggle **Emergency Pause** -> verify Day 6 Cron creates ZERO
+              tasks and sends ZERO emails.
+     - Day 6: Expand to 5 mock listings; verify expiry countdown calculation
+              (60-day clock).
+
+TRACK B — Optional Manual Ranking/Edit Observation (1 Real Account, 1 Listing)
+  Goal: Empirically confirm whether a legitimate manual edit or natural
+        60-day expiry reactivation shifts search ranking ("Relevancia" /
+        "Novedades").
+  Requires: Separate explicit human approval + 1 real low-priority listing.
+  Rules:
+  - 100% manual in the official Wallapop app/web (NO scripts/bots).
+  - Do NOT delete-and-repost an active identical item.
+  - Follow the exact 3-step Baseline -> Legitimate Edit -> Natural Expiry
+    procedure defined in `LISTING_REACTIVATION_AND_RANKING_AUDIT.txt` §4.
+
+--------------------------------------------------------------------------------
+3. SUCCESS & FAILURE CRITERIA
+--------------------------------------------------------------------------------
+Track A — SUCCESS if ALL pass:
+  [ ] Total cost incurred == EUR 0.00 (no credit card entered).
+  [ ] Cron fires reliably for 3 consecutive days without manual wakeup.
+  [ ] Zero UI screens show "Connected" or "Auto-Republished" falsely.
+  [ ] Duplicate assignment triggers warning reliably.
+  [ ] Emergency Pause halts 100% of scheduled reminders within 1 tick.
+  [ ] Actual customer (or founder proxy) confirms workflow is clear on mobile.
+
+Track A — FAILURE if ANY occur:
+  [ ] Any unexpected billing requirement or CPU limit (`>10 ms`) error.
+  [ ] Customer states reminders without auto-republishing have zero value
+      (commercial NO-GO — stop building immediately!).
+  [ ] Any accidental exposure or request for Wallapop credentials.
+
+Track B — Clear separation of Reactivation vs Ranking:
+  - Reactivation success: listing transitions Inactive -> Active and resets
+    2-month expiry clock.
+  - Ranking improvement: counted ONLY if search position measurably moves
+    higher under identical keyword + location + sort mode ("Relevancia" /
+    "Novedades"). Restoring visibility from expired state does NOT prove
+    ranking uplift above active competitors.
+
+--------------------------------------------------------------------------------
+4. SAFE STOPPING PROCEDURE
+--------------------------------------------------------------------------------
+1. Flip `emergency_pause = 1` in Settings (immediately stops all emails/tasks).
+2. Remove Cron Trigger in Cloudflare dashboard (if decommissioning).
+3. Delete test D1 database & revoke Resend API key.
+4. For Track B: stop immediately if Wallapop displays any moderation notice;
+   leave the real listing untouched in its valid state.
+
+STATUS: NOT IMPLEMENTED. Awaiting explicit human approval to proceed.
+================================================================================
+END OF PROOF_OF_CONCEPT_PLAN.txt
+================================================================================

@@ -1,0 +1,469 @@
+================================================================================
+SELLNOWW — PHASE 0.1: WALLAPOP FEASIBILITY AUDIT
+Marketplace Integration, Policy & Listing Visibility Assessment
+================================================================================
+Project:     Sellnoww (sellnoww.com)
+Phase:       0.1 — Research & Architecture Only (No Production Code)
+Audit Date:  2026-12-27
+Verdict:     CONDITIONAL GO
+
+--------------------------------------------------------------------------------
+EVIDENCE CLASSIFICATION LEGEND
+--------------------------------------------------------------------------------
+- VERIFIED:            Confirmed directly from official primary documentation,
+                       published OpenAPI specifications, Terms of Use, or
+                       official Help Center articles accessed on 2026-12-27.
+- UNVERIFIED:          Cannot be confirmed from publicly accessible official
+                       primary documentation; requires direct confirmation from
+                       Wallapop or empirical testing on an authorized account.
+- HYPOTHESIS:          Informed architectural or product proposition requiring
+                       validation during Phase 0.2 or customer discovery.
+- ASSUMPTION:          Working premise used for modeling (e.g., cost tiers,
+                       account counts) explicitly separated from verified facts.
+- UNRESOLVED_QUESTION: Specific open item requiring human/partner resolution
+                       before committing to production implementation.
+
+--------------------------------------------------------------------------------
+1. EXECUTIVE SUMMARY
+--------------------------------------------------------------------------------
+Wallapop does NOT offer an open, self-serve public API for general developers or
+private sellers. However, Wallapop DOES maintain an official, actively updated
+partner/commercial API: the **Wallapop Connect API**
+(https://connect.wallapop.com), publicly documented at
+https://developers.wallapop.com/ (changelog updated through December 2026).
+
+Crucially, Wallapop explicitly documents an **Aggregator OAuth 2.0 Authorization
+Code + PKCE** flow designed for SaaS platforms managing multiple end-user
+professional seller accounts ("e.g. you build a listings-management SaaS").
+Connected seller accounts must hold a Wallapop PRO / commercial subscription.
+
+However, the Connect API does **NOT** expose endpoints for:
+  1. Paid promotions / boosts ("Destacados") — purchasing, applying, scheduling,
+     or reading promotion status.
+  2. Automatic listing renewal / bump / timestamp-refresh republication.
+  3. Listing analytics (views, impressions, clicks, favorites).
+  4. In-app buyer chat reading or replying (only the CHAT_LEAD_CREATED webhook).
+
+Furthermore, Wallapop enforces strict Terms of Use and December 2026 Community
+Policies prohibiting unauthorized bots/external software, scraping, duplicate
+listings (including across multiple accounts), and spam.
+
+Therefore, Sellnoww is **NOT viable** as an "unofficial auto-republisher /
+auto-booster bot." Sellnoww **IS conditionally viable** as an authorized,
+multi-tenant professional catalog, stock-rotation, visibility-optimization,
+and human-in-the-loop promotion management SaaS — IF partner credentials are
+approved by Wallapop AND the initial customer's goals/accounts align with
+Wallapop PRO commercial rules.
+
+--------------------------------------------------------------------------------
+2. ANSWERS TO WALLAPOP INTEGRATION INVESTIGATION QUESTIONS (SECTION 4)
+--------------------------------------------------------------------------------
+
+Q1. Does an official public API exist?
+    Status: VERIFIED (NO open self-serve public API; YES official gated API)
+    - There is NO open, self-serve public API allowing arbitrary developers or
+      private sellers to register and obtain keys immediately.
+    - There IS an official, publicly documented commercial/partner API:
+      Wallapop Connect API (base URL: https://connect.wallapop.com), hosted at
+      https://developers.wallapop.com/ (changelog active through December 2026).
+    - Sources:
+      * https://developers.wallapop.com/intro
+      * https://developers.wallapop.com/pages/updates
+
+Q2. Are private or partner APIs available through an authorized commercial
+    agreement?
+    Status: VERIFIED (YES — onboarding required; terms/fees UNVERIFIED)
+    - Accessing the Connect API requires onboarding by Wallapop to provision
+      application credentials (`client_id` and `client_secret`) for the
+      Aggregator flow (or hosted portal provisioning for Direct Integrator).
+    - Sellers connecting via the API require a Wallapop PRO / commercial
+      subscription (explicitly stated in the Listing Guide and Direct
+      Integrator docs).
+    - UNVERIFIED: Exact partner application process, eligibility criteria,
+      review timeline, SLA, commercial contract terms, and whether Wallapop
+      charges partner/API access fees. (Ecosystem sources reference commercial
+      contact channels for Wallapop PRO Comercial; exact SaaS aggregator
+      onboarding channel must be verified directly with Wallapop.)
+    - Sources:
+      * https://developers.wallapop.com/pages/guides/quickstart
+      * https://developers.wallapop.com/pages/api-essentials/auth
+      * https://developers.wallapop.com/pages/api-essentials/direct-integrator-auth
+      * https://developers.wallapop.com/pages/api-essentials/faq
+
+Q3. Does Wallapop PRO offer relevant listing management functionality?
+    Status: VERIFIED (Features); UNVERIFIED (Exact current EUR pricing)
+    - Verified official Help Center capabilities for Wallapop PRO:
+      * Listings do NOT expire after 60 days while PRO subscription is active.
+        (Article 23522517824017)
+      * Monthly included free "Destacados" (boosts) in Multicategoría and
+        Services & Employment PRO subscriptions. (Article 4420915978001)
+      * Bulk activation and deactivation of catalog items. (Article 23521878501137)
+      * Multi-unit stock management per listing. (Article 24311666443025)
+      * Displaying discounts on products. (Article 12632401453585)
+      * Increased active listing publication limits (upgradeable by plan tier).
+        (Article 23540634349201)
+      * Business profile contact details/links permitted under Account Misuse
+        Policy exception.
+    - Vertical-specific PRO plans confirmed via Help Center: Multicategoría,
+      Services & Employment, Motor (Cars & Motos), and Real Estate.
+    - Secondary ecosystem pricing indicator (UNVERIFIED against live Wallapop
+      checkout — verify directly in Phase 0.2): Multicategoría plans are
+      commonly cited starting around ~EUR 45/mo (200 active items, ~5 monthly
+      Destacados) and ~EUR 68/mo (400 active items, ~8 monthly Destacados),
+      with higher/custom tiers for larger catalogs.
+    - Sources:
+      * https://ayuda.wallapop.com/hc/es-es/articles/23522517824017-Tus-productos-no-caducar%C3%A1n
+      * https://ayuda.wallapop.com/hc/es-es/articles/4420915978001-Destacados-gratis-todos-los-meses-en-Multicategor%C3%ADa-y-Servicios-y-Empleo
+      * https://ayuda.wallapop.com/hc/es-es/articles/23521878501137-Activaci%C3%B3n-y-desactivaci%C3%B3n-de-productos
+      * https://ayuda.wallapop.com/hc/es-es/articles/24311666443025-A%C3%B1ade-stock-a-tus-art%C3%ADculos
+      * https://ayuda.wallapop.com/hc/es-es/articles/12632401453585-Muestra-descuentos-en-tus-productos
+      * https://ayuda.wallapop.com/hc/es-es/articles/23540634349201-L%C3%ADmite-de-publicaci%C3%B3n-aumentado
+
+Q4. Do approved third-party marketplace management integrations exist?
+    Status: SECONDARY ECOSYSTEM VERIFIED (Existence of integrators);
+            UNVERIFIED (Official certified partner directory)
+    - Wallapop Connect API documentation explicitly addresses "third-party
+      integrators" and "SaaS that manages your customers' accounts."
+    - Multiple third-party omnichannel integrators (e.g., Portal Hero,
+      BtoMarket, Ruit, RodaraConnect) publicly advertise Wallapop PRO catalog
+      integrations referencing Connect API / OAuth 2.0.
+    - UNVERIFIED: Wallapop does not publish an open official certified-partner
+      directory on developers.wallapop.com; commercial exclusivity or partner
+      approval criteria remain unverified.
+    - Note: Third-party scrapers (e.g., Apify actors) are NOT approved
+      integrations and violate Wallapop Terms of Use.
+
+Q5. Do supported listing renewal, promotion, editing, or republication
+    mechanisms exist?
+    Status: MIXED — VERIFIED per operation
+    - EDITING (PUT /items/{itemId}, POST/DELETE images, PUT /items/{id}/stock):
+      VERIFIED SUPPORTED. Note: PUT /items/{itemId} is rejected while an item
+      is in an active transaction; PUT /items/{id}/stock (added Dec 2026) works
+      even during an active transaction (stock capped at 200 units).
+    - ACTIVATION / DEACTIVATION / STOCK ROTATION
+      (PUT /items/{id}/activate, PUT /items/{id}/inactivate):
+      VERIFIED SUPPORTED (requires Wallapop PRO). Explicitly documented for
+      rotating items in/out of subscription slot quotas.
+    - PAID PROMOTION / BOOST ("Destacar"):
+      VERIFIED UNSUPPORTED in Connect API. Zero endpoints or schema fields exist
+      across all 3 OpenAPI specs. Supported ONLY manually via Wallapop app/web
+      UI (Article 360002041777).
+    - RENEWAL / BUMP (free timestamp refresh of active listing):
+      VERIFIED UNSUPPORTED in Connect API. No bump/renew endpoint exists.
+      Standard-account expiration is 60 days; PRO listings do not expire.
+    - REPUBLICATION (inactivate -> activate):
+      UNVERIFIED whether calling PUT /items/{id}/inactivate followed by
+      PUT /items/{id}/activate alters search ranking recency/publication date.
+      Must NOT be assumed to boost ranking.
+    - REPUBLICATION (DELETE /items/{id} + POST /items):
+      HIGH POLICY & COMMERCIAL RISK. Technically callable, but deleting and
+      recreating identical listings risks spam/duplicate enforcement and
+      PERMANENTLY FORFEITS active Destacados (ToS §9.4), chats, and favorites.
+    - Sources:
+      * https://developers.wallapop.com/_bundle/apis/items.json
+      * https://developers.wallapop.com/pages/guides/listing
+      * https://ayuda.wallapop.com/hc/es-es/articles/360002041777-C%C3%B3mo-destacar
+
+Q6. Do authorized integrations support multiple seller accounts?
+    Status: VERIFIED (YES — subject to policy compliance)
+    - Technical/API level: The **Aggregator** flow uses a single application
+      `client_id` and `client_secret` across all authorized end-user accounts
+      (`faq`: "No, you don't [need separate credentials for every user]").
+      Multi-publisher webhook routing is explicitly supported via a unique
+      query parameter on the webhook URL (e.g., `?id=12345`).
+    - Policy level (Account Misuse Policy, updated Dec 2026):
+      Verified professional users ARE explicitly permitted to hold more than
+      one Wallapop account **strictly on condition that the same listings are
+      NOT published across both accounts** and accounts are not used to evade
+      restrictions.
+      Verbatim policy quote:
+      "Si eres un usuario verificado como profesional, sí es posible tener más
+      de una cuenta siempre y cuando no publiques los mismos anuncios en ambas."
+    - Standard (non-professional) users: Maintaining 2+ accounts permits Wallapop
+      to suspend all non-original accounts.
+    - Sources:
+      * https://developers.wallapop.com/pages/api-essentials/auth
+      * https://developers.wallapop.com/pages/api-essentials/faq
+      * https://about.wallapop.com/politica-del-uso-indebido-de-la-cuenta/
+
+Q7. Which authentication mechanisms are officially supported?
+    Status: VERIFIED
+    - Primary (Multi-Tenant SaaS): **OAuth 2.0 Authorization Code Flow + PKCE**
+      (S256 challenge, Keycloak IAM realm `wallapop-connect`).
+      * Authorization URL:
+        https://iam.wallapop.com/realms/wallapop-connect/protocol/openid-connect/auth
+      * Token URL:
+        https://iam.wallapop.com/realms/wallapop-connect/protocol/openid-connect/token
+      * No extra OAuth scopes needed; `state` parameter recommended for CSRF
+        and user correlation.
+      * Valid `User-Agent` header is REQUIRED on `/token` requests.
+      * `access_token` lifetime: 5 minutes (`expires_in: 300`).
+      * `refresh_token`: Single-use rotating token. Reusing a rotated-away
+        refresh token returns `400 invalid_grant` and **revokes the entire
+        session** (compromise detection).
+      * DOC DISCREPANCY (UNRESOLVED_QUESTION): `quickstart` and `faq` state
+        refresh tokens last **180 days**, whereas `direct-integrator-auth`
+        Step 2 table states `refresh_expires_in` is **14 days**. Must verify
+        actual TTL during partner onboarding.
+      * `faq` explicitly permits storing tokens securely in a database or
+        secrets manager for background/batch applications.
+    - Secondary (Single Own Account Only): **Direct Integrator Authentication**
+      (added Sep 2026) — hosted login portal returning a refresh token. NOT
+      suitable for multi-tenant SaaS.
+    - Password/cookie sharing: Explicitly PROHIBITED by ToS §3.1.2.
+    - Sources:
+      * https://developers.wallapop.com/pages/api-essentials/auth
+      * https://developers.wallapop.com/pages/api-essentials/direct-integrator-auth
+      * https://developers.wallapop.com/pages/guides/quickstart
+      * https://developers.wallapop.com/pages/api-essentials/faq
+
+Q8. Which restrictions apply to automated operations?
+    Status: VERIFIED
+    - General Terms of Use §3.1.2:
+      * Prohibits using external software tools (bots, etc.) UNLESS authorized
+        or permitted by Wallapop.
+      * Prohibits systematic extraction/reuse of Platform content, search
+        robots, and data mining / scraping without express written consent.
+      * Prohibits reverse engineering, decompiling, or disassembling the platform.
+      * Prohibits non-Professional users from using services for commercial
+        purposes.
+    - Professional User Annex:
+      * Prohibits automated or bulk extraction via bots, scraping, crawlers, or
+        analogous techniques.
+      * Prohibits reusing data to create/maintain/enrich own or third-party
+        databases, or cross-referencing/transferring data to third parties.
+      * Imposes full GDPR (EU 2016/679) compliance & indemnification on the
+        Professional User.
+      * Permanent termination notice: 30 days' prior notice except where legal
+        obligations apply or in grave/repeated violations (§4.2).
+    - Service Misuse Policy (Dec 2026):
+      * Prohibits spam: repetitive, massive, or irrelevant publishing/messaging
+        without genuine purchase/sale intent.
+      * Prohibits promotion abuse.
+    - Sources:
+      * https://about.wallapop.com/condiciones-de-uso/
+      * https://about.wallapop.com/politica-de-uso-contrario-a-la-finalidad-del-servicio/
+
+Q9. Which restrictions apply to duplicate listings?
+    Status: VERIFIED
+    - Listing Standards Policy (updated Dec 2026, effective Dec 16, 2026):
+      * Prohibits publishing the same active product/service more than once, or
+        two listings without significant differences in title, images,
+        description, or price (including across different categories).
+      * Prohibits publishing multiple identical units simultaneously unless
+        operating a Wallapop PRO account (which supports multi-unit stock).
+      * Prohibits using unauthorized third-party/supplier/web-scraped images.
+    - Account Misuse Policy (Dec 2026):
+      * Verified professional users with >1 account MUST NOT publish the same
+        listings on multiple accounts.
+    - Official Glossary (Article 13352691931025):
+      * Defines duplicate listings as **spam**; states Wallapop removes the
+        newest repeated publication.
+    - Enforcement: Proactive automated AND human moderation; penalties include
+      listing removal and temporary/permanent account suspension.
+    - Sources:
+      * https://about.wallapop.com/politica-de-estandares-de-anuncio/
+      * https://about.wallapop.com/politica-del-uso-indebido-de-la-cuenta/
+      * https://ayuda.wallapop.com/hc/es-es/articles/13352691931025-A-qu%C3%A9-nos-referimos-cuando-decimos
+
+Q10. Does automated commercial usage require explicit permission?
+     Status: VERIFIED (YES)
+     - ToS §3.1.2 forbids external software/bots unless "autorizado o permitido
+       por nosotros," and forbids commercial use without identifying as a
+       Professional User.
+     - Connect API requires Wallapop-issued partner credentials (`client_id`,
+       `client_secret`) and active Wallapop PRO status on connected accounts.
+
+Q11. Do listing management operations have documented quotas or limits?
+     Status: VERIFIED (API rate limits & PRO slot endpoint);
+             UNVERIFIED (Daily mutation caps / undocumented anti-spam limits)
+     - OAuth 2.0 `/token` endpoint (Authorization Code & Refresh Token grants):
+       **174 requests per 5 minutes**, enforced **per Source IP address**.
+       (CRITICAL multi-tenant scaling constraint when access tokens expire
+       every 5 minutes!)
+     - Global authenticated API rate limit:
+       **36 requests per second per seller**.
+     - Active listing quota (subscription limit):
+       Determined by the seller's Wallapop PRO plan and inspectable via
+       `GET /items/limits` (`total`, `used`, `available`, `category_ids`).
+       Creating an item when quota is full returns `201 Created` and saves the
+       item as `Inactive` (hidden from buyers).
+     - Stock units cap: `PUT /items/{id}/stock` caps values above 200 units.
+     - Webhook SLA: Must respond `2xx` within 5 seconds; retries 24h on
+       408/429/5xx/timeout, 30s on other 4xx, 1h on DNS failure.
+     - UNVERIFIED: Whether Wallapop enforces undocumented daily caps on item
+       creation, deletion, or activate/inactivate toggling.
+     - Testing policy: **NO SANDBOX ENVIRONMENT** ("Wallapop does not have a
+       testing environment. The testing will be performed in production.").
+     - Sources:
+       * https://developers.wallapop.com/pages/api-essentials/rate-limits
+       * https://developers.wallapop.com/pages/api-essentials/testing-policy
+       * https://developers.wallapop.com/_bundle/apis/items.json
+       * https://developers.wallapop.com/apis/webhooks (catalog metadata)
+
+--------------------------------------------------------------------------------
+3. COMPLETE VERIFIED WALLAPOP CONNECT API INVENTORY (31 ENDPOINTS)
+--------------------------------------------------------------------------------
+Base URL: https://connect.wallapop.com
+
+A. Items Connect API v0.0.1 (17 paths)
+   POST   /items                             Create & publish (Inactive if full)
+   GET    /items                             List active & inactive items (cursor)
+   GET    /items/{itemId}                    Item detail (NO views/favs/boosts)
+   PUT    /items/{itemId}                    Update item (fails if in transaction)
+   DELETE /items/{itemId}                    Delete permanently
+   POST   /items/{itemId}/images             Attach image by URL + display order
+   DELETE /items/{itemId}/images/{imageId}   Remove image
+   PUT    /items/{id}/sold                   Mark sold outside Wallapop
+   PUT    /items/{id}/activate               Publish inactive item (PRO required)
+   PUT    /items/{id}/inactivate             Hide published item (PRO required)
+   PUT    /items/{id}/stock                  Update stock units (Dec 2026, max 200)
+   PUT    /items/{id}/reserve                Reserve item
+   PUT    /items/{id}/unreserve              Cancel reservation
+   GET    /items/categories                  800+ categories (leaf assignable)
+   GET    /items/categories/{id}/attributes  Category attribute rules & constraints
+   GET    /items/limits                      Quota per category group (Jul 2026)
+   GET    /items/inactive                    Hidden / over-quota items (Dec 2025)
+
+   Verified schema gap in ItemDetailResponse:
+   Fields present: id, category_leaf_id, title, description, price, images,
+   attributes, hashtags, delivery, reserved, inactive, expired, sold, stock.
+   ABSENT: views, impressions, clicks, favorites, boost/destacado status,
+   created_at / published_at timestamp (confirm exact response payload on live
+   PRO test account in Phase 0.2).
+
+   Upcoming deprecation noted (Dec 2026 changelog):
+   - Cars `warranty` attribute deprecated in favor of `warranty_months`
+     (legacy support until January 14, 2027).
+
+B. Webhooks Connect API (5 paths)
+   POST   /webhooks                          Register webhook
+   GET    /webhooks                          List webhooks
+   PUT    /webhooks/{webhookId}              Update URL / events
+   DELETE /webhooks/{webhookId}              Delete webhook
+   PATCH  /webhooks/{webhookId}/token        Rotate HMAC signing token
+
+   Signing headers: X-Wallapop-Signature, X-Wallapop-Timestamp
+   Verified event types (18):
+   ITEM_LISTED, ITEM_INACTIVATED, ITEM_BANNED, ITEM_OUT_OF_STOCK, ITEM_RETURNED,
+   SALE_COMPLETED, TRANSACTION_CREATED, CHAT_LEAD_CREATED,
+   DELIVERY_REQUEST_STARTED, DELIVERY_REQUEST_CANCELLED,
+   DELIVERY_REQUEST_EXPIRED, DELIVERY_REQUEST_FAILED,
+   DISPUTE_CREATED, DISPUTE_CANCELLED_BY_WALLAPOP,
+   DISPUTE_ISSUE_REPORTED_BY_SELLER, DISPUTE_QUALITY_CHECK_STARTED,
+   DISPUTE_QUALITY_CHECK_APPROVED_BY_SELLER, DISPUTE_QUALITY_CHECK_EXPIRED.
+
+C. Transactions Connect API v0.0.1 (9 paths)
+   GET    /transactions/requests/pending
+   GET    /transactions/requests/{requestId}
+   POST   /transactions/requests/{requestId}/accept/home-pickup
+   POST   /transactions/requests/{requestId}/accept/post-office
+   GET    /transactions/pending
+   GET    /transactions/{transactionId}
+   POST   /transactions/{transactionId}/delivery/register
+   GET    /disputes/{disputeId}
+   PATCH  /deliveries/{deliveryId}/status
+
+--------------------------------------------------------------------------------
+4. LISTING VISIBILITY & RANKING INVESTIGATION (SECTION 6)
+--------------------------------------------------------------------------------
+Non-Guarantee Statement:
+  Wallapop reserves the right to modify ranking and recommendation algorithms
+  at any time (ToS §8.1.1). Sellnoww MUST NOT promise or market guaranteed
+  search ranking positions or guaranteed sales increases.
+
+A. Search Results Ranking — Default "Relevancia" (ToS §8.1.1–8.1.3, DSA)
+   Listed in general order of relevance:
+   1. Query & filter match with listing title, description, and/or images.
+   2. Publication date (newer listings generally receive more visibility).
+   3. Geographic proximity of the listing location.
+   4. Availability of shipping service (Wallapop Envíos).
+   + Visibility Services ("Destacados") modify Relevance ordering (§8.1.2).
+   User-selectable alternative sorts (§8.1.3):
+   - Distance, Price High-to-Low, Price Low-to-High, Newest ("Novedades").
+
+B. Home Feed Recommendation System (Help Center Article 38292492360849, DSA)
+   7 disclosed parameters:
+   1. Publication date / recency (newer items generally shown earlier).
+   2. Listing popularity (clicks, favorites, chats opened).
+   3. Buyer prior activity (viewed items, searches, purchases).
+   4. Seller characteristics (number of ratings, star average, user reports).
+   5. Geographic proximity.
+   6. Shipping service availability (Wallapop Envíos).
+   7. Active Visibility Services ("Destacados").
+
+C. Supported Visibility Levers WITHOUT Republication
+   1. Catalog metadata & SEO completeness: accurate leaf category, complete
+      mandatory & optional attributes, clear titles/descriptions matching buyer
+      search terms, original high-resolution photos (up to 50 on PRO).
+   2. Shipping activation (`delivery.allowed_by_user = true`, optional
+      `free_shipping` — explicitly a ranking factor in BOTH Search & Home feed).
+   3. Promotional discounting (`show_discount` via PUT /items/{itemId}) —
+      drives click-through, favorites, and chat popularity.
+   4. PRO subscription & Stock Rotation (`activate` / `inactivate` within slot
+      limits) — keeps high-priority/seasonal inventory active without expiration.
+   5. Human-in-the-loop "Destacados" optimization — Sellnoww tracks which items
+      have NOT received leads (`CHAT_LEAD_CREATED` / `SALE_COMPLETED`), reminds
+      operators to spend monthly free PRO Destacados or paid boost packs in the
+      Wallapop UI, and protects boosted items from accidental deletion.
+   6. Seller reputation protection — timely order acceptance via Transactions
+      API, accurate stock sync (`PUT /items/{id}/stock`) to prevent cancelled
+      orders and negative ratings/reports.
+
+D. Why Auto-Republishing (Delete + Recreate) Is NOT Recommended
+   1. Violates or risks violating Duplicate Listings / Spam policies if timing
+      or moderation overlaps.
+   2. Permanently forfeits any active paid Destacados (ToS §9.4 — no refund, no
+      transfer).
+   3. Destroys accumulated popularity signals (favorites, clicks, chats), which
+      are explicitly ranking factors in the Home recommendation engine.
+   4. Risks triggering automated moderation / account suspension across linked
+      professional accounts.
+
+--------------------------------------------------------------------------------
+5. HYPOTHESES, ASSUMPTIONS & UNRESOLVED QUESTIONS
+--------------------------------------------------------------------------------
+HYPOTHESES:
+- H1: Professional multi-account sellers will still pay for Sellnoww if it
+      delivers centralized catalog/stock sync, automated slot rotation,
+      cross-account duplicate protection, lead/sales tracking, and guided
+      Destacado workflows — even without automated Destacar or republishing.
+- H2: Wallapop will approve Sellnoww as an Aggregator partner once presented
+      with a compliant SaaS product design and a verified initial PRO customer.
+- H3: Most professional sellers managing multiple accounts suffer accidental
+      duplicate risks or stock-sync oversells that Sellnoww directly eliminates.
+
+ASSUMPTIONS:
+- A1: The initial customer operates or is willing to upgrade to verified
+      Wallapop PRO commercial accounts (one per distinct non-overlapping
+      business line / brand / vertical).
+- A2: Initial MVP operates primarily in EU markets (Spain/Italy/Portugal),
+      requiring GDPR-compliant EU hosting.
+- A3: External marketplace integration fees (if any) are not yet budgeted
+      because Wallapop does not publish them.
+
+UNRESOLVED QUESTIONS (MUST RESOLVE IN PHASE 0.2):
+- UQ1: Exact Wallapop Connect Aggregator partner onboarding path, approval
+       criteria, timeline, contractual obligations, and whether API/partner
+       fees exist.
+- UQ2: Refresh token lifetime discrepancy: 180 days (`quickstart` & `faq`) vs
+       14 days (`direct-integrator-auth` Step 2 table). Which applies to
+       Aggregator OAuth flows?
+- UQ3: Does `PUT /items/{id}/inactivate` followed by `PUT /items/{id}/activate`
+       affect `published_at` / search ranking recency? (Also: is there any
+       hidden rate/frequency policy against toggling?)
+- UQ4: Does Wallapop enforce undocumented daily mutation limits (creates,
+       deletes, activates) beyond the documented 36 req/s per seller?
+- UQ5: Exact response fields of `GET /items/{itemId}` on a live PRO account
+       (does it include creation/update timestamps or promotion flags not shown
+       in the public OpenAPI schema?).
+- UQ6: Is the initial customer's 3 Wallapop accounts scenario legally
+       compliant today? (Are all 3 verified professional PRO accounts, and is
+       their inventory strictly non-overlapping?)
+- UQ7: What specific business problem does the initial customer expect to solve:
+       (a) stock/catalog management + rotation, (b) Destacado budgeting,
+       (c) duplicate/republish automation (which is blocked)?
+
+================================================================================
+END OF WALLAPOP_FEASIBILITY_AUDIT.txt
+================================================================================

@@ -1,0 +1,173 @@
+{
+  "audit_date": "2026-12-27",
+  "project": "Sellnoww (sellnoww.com)",
+  "phase": "0.2",
+  "important_policy_notice": "A local desktop application, script, or browser extension is NOT exempt from Wallapop Terms of Use §3.1.2, which forbids external software/bots unless explicitly authorized by Wallapop. Unauthorized browser automation, scraping, private API endpoints, CAPTCHA bypass, session-cookie extraction, and password collection are strictly excluded.",
+  "recommended_zero_cost_option": "Hybrid E + G (Human-in-the-loop reminders/checklists/deep links + marketplace-independent listing management), preceded by zero-code concierge validation — requires customer acceptance that automated daily republication is NOT available.",
+  "alternatives": [
+    {
+      "id": "A",
+      "name": "Wallapop Connect Aggregator API for Free Accounts",
+      "evidence_tag": "UNSUPPORTED",
+      "secondary_tag": "REQUIRES_AUTHORIZATION",
+      "evaluation": {
+        "compatible_with_free_accounts": "NO — Connect API targets commercial/PRO sellers; activate/inactivate explicitly require Wallapop PRO; no renewal/republish endpoint exists.",
+        "compatible_with_two_accounts": "NO (blocked by free-account ineligibility & partner approval gate).",
+        "initial_cost_eur": "0 (API fees UNVERIFIED)",
+        "monthly_cost_eur": "0 (requires Wallapop PRO paid by customer; API fees UNVERIFIED)",
+        "automation_capabilities": "NONE for free accounts.",
+        "authorization_requirements": "Wallapop commercial partner onboarding (client_id/client_secret) + Wallapop PRO.",
+        "required_customer_interaction": "OAuth consent (unavailable for free tier).",
+        "reliability": "N/A — ineligible.",
+        "account_suspension_risk": "N/A (Low if authorized on PRO).",
+        "maintenance_complexity": "High (OAuth rotation, IP limits, no sandbox).",
+        "security": "High (OAuth 2.0 PKCE).",
+        "future_saas_compatibility": "High (valid ONLY for future PRO-tier SaaS).",
+        "satisfies_original_customer_objective": "NO (no free accounts, no daily republish, no Destacados)."
+      }
+    },
+    {
+      "id": "B",
+      "name": "Wallapop Connect Direct Integrator API for Free Accounts",
+      "evidence_tag": "UNSUPPORTED",
+      "secondary_tag": "REQUIRES_AUTHORIZATION",
+      "evaluation": {
+        "compatible_with_free_accounts": "NO — explicitly reserved for partners with a commercial subscription integrating their own single account.",
+        "compatible_with_two_accounts": "NO (single account only).",
+        "initial_cost_eur": "0 (requires commercial subscription)",
+        "monthly_cost_eur": "0 Sellnoww infra (requires customer PRO commercial plan)",
+        "automation_capabilities": "NONE for free accounts.",
+        "authorization_requirements": "Commercial subscription + hosted portal provisioning.",
+        "required_customer_interaction": "Portal login for single refresh token.",
+        "reliability": "N/A — ineligible.",
+        "account_suspension_risk": "N/A.",
+        "maintenance_complexity": "Medium (strict single-use refresh rotation).",
+        "security": "Medium–High.",
+        "future_saas_compatibility": "Low (not intended for multi-tenant SaaS).",
+        "satisfies_original_customer_objective": "NO."
+      }
+    },
+    {
+      "id": "C",
+      "name": "Other Officially Authorized Wallapop Integration Mechanisms",
+      "evidence_tag": "UNSUPPORTED",
+      "secondary_tag": "VERIFIED",
+      "evaluation": {
+        "compatible_with_free_accounts": "NO — no XML feed, email-to-post, IFTTT/Zapier official connector, or public self-serve API exists in official Wallapop docs.",
+        "compatible_with_two_accounts": "NO.",
+        "initial_cost_eur": "N/A",
+        "monthly_cost_eur": "N/A",
+        "automation_capabilities": "NONE.",
+        "authorization_requirements": "None exist publicly.",
+        "required_customer_interaction": "N/A.",
+        "reliability": "N/A.",
+        "account_suspension_risk": "N/A.",
+        "maintenance_complexity": "N/A.",
+        "security": "N/A.",
+        "future_saas_compatibility": "N/A.",
+        "satisfies_original_customer_objective": "NO."
+      }
+    },
+    {
+      "id": "D",
+      "name": "Native Wallapop Workflows Combined with a Sellnoww Dashboard",
+      "evidence_tag": "VERIFIED",
+      "secondary_tag": "POLICY_RESTRICTED",
+      "evaluation": {
+        "compatible_with_free_accounts": "YES for organic optimization, 60-day expiry tracking, and Wallapop Club notes; NO for daily deactivate/reactivate.",
+        "compatible_with_two_accounts": "CONDITIONALLY — only if compliant with Account Misuse Policy (verified DSA pro, no duplicates) or consolidated into 1 account.",
+        "initial_cost_eur": "0",
+        "monthly_cost_eur": "0 (Cloudflare Free + Resend Free)",
+        "automation_capabilities": "Scheduled reminders & tracking ONLY; ZERO automated actions inside Wallapop.",
+        "authorization_requirements": "None (Sellnoww does not connect to Wallapop servers).",
+        "required_customer_interaction": "Customer executes every edit/reactivation manually in Wallapop app/web.",
+        "reliability": "High (zero API breakage).",
+        "account_suspension_risk": "Very Low (no bots, no cross-account duplicates if enforced).",
+        "maintenance_complexity": "Very Low.",
+        "security": "Very High (zero Wallapop tokens/passwords stored).",
+        "future_saas_compatibility": "Medium (clean catalog/task UI shell reusable later).",
+        "satisfies_original_customer_objective": "NO (not automated daily republication; organic visibility support only)."
+      }
+    },
+    {
+      "id": "E",
+      "name": "Human-in-the-Loop Workflows (Reminders, Task Scheduling, Direct Links)",
+      "evidence_tag": "VERIFIED",
+      "evaluation": {
+        "compatible_with_free_accounts": "YES (100% independent of Wallapop API).",
+        "compatible_with_two_accounts": "YES for tracking (must warn/block duplicate listing assignment across accounts).",
+        "initial_cost_eur": "0",
+        "monthly_cost_eur": "0 (Cloudflare Workers Cron + D1 + Resend Free)",
+        "automation_capabilities": "Automated email/dashboard task generation; human clicks link & acts manually.",
+        "authorization_requirements": "None.",
+        "required_customer_interaction": "Daily/periodic manual review and execution in Wallapop.",
+        "reliability": "High (Cloudflare Cron + D1, no sleep).",
+        "account_suspension_risk": "Very Low (if reminders do NOT encourage daily delete-and-repost spam).",
+        "maintenance_complexity": "Very Low.",
+        "security": "Very High (zero Wallapop credentials).",
+        "future_saas_compatibility": "High (forms human-in-the-loop layer alongside future PRO/eBay APIs).",
+        "satisfies_original_customer_objective": "NO for full automation & daily republish; PARTIAL for visibility hygiene & 60-day expiry reminders."
+      }
+    },
+    {
+      "id": "F",
+      "name": "Local Desktop App or Browser Extension (Permitted Functionality Only)",
+      "evidence_tag": "POLICY_RESTRICTED",
+      "evaluation": {
+        "compatible_with_free_accounts": "ONLY if strictly passive/user-initiated (e.g., clipboard copy helper, checklist sidebar, link launcher). Automated clicking/posting/refreshing is PROHIBITED by ToS §3.1.2.",
+        "compatible_with_two_accounts": "High risk if used to automate or rapidly switch sessions across 2 accounts; safe only as passive manual template tool.",
+        "initial_cost_eur": "0 (Chrome Web Store fee ~$5 one-time if publicly published; sideload free)",
+        "monthly_cost_eur": "0",
+        "automation_capabilities": "NONE permitted without Wallapop written permission.",
+        "authorization_requirements": "Written authorization required for ANY automated Wallapop interaction.",
+        "required_customer_interaction": "Must stay 100% manual per action; local install required.",
+        "reliability": "Low–Medium (browser/DOM updates break helpers; poor mobile UX).",
+        "account_suspension_risk": "Low if strictly passive/offline; CRITICAL if automating DOM actions.",
+        "maintenance_complexity": "Medium (packaging, OS/browser updates, store review).",
+        "security": "Medium (extensions request broad permissions; hard to audit user trust).",
+        "future_saas_compatibility": "Low (diverges from multi-tenant web SaaS).",
+        "satisfies_original_customer_objective": "NO (adds install friction without unlocking automation)."
+      }
+    },
+    {
+      "id": "G",
+      "name": "Marketplace-Independent Listing Management with Guided Manual Ops",
+      "evidence_tag": "VERIFIED",
+      "evaluation": {
+        "compatible_with_free_accounts": "YES.",
+        "compatible_with_two_accounts": "YES (acts as duplicate-prevention guard across accounts).",
+        "initial_cost_eur": "0",
+        "monthly_cost_eur": "0 (Cloudflare Pages + Workers + D1 Free)",
+        "automation_capabilities": "Zero marketplace automation; stores master copy, photos links, status, expiry dates & copy-ready templates.",
+        "authorization_requirements": "None.",
+        "required_customer_interaction": "Customer copies/applies changes manually in Wallapop.",
+        "reliability": "Very High.",
+        "account_suspension_risk": "Very Low.",
+        "maintenance_complexity": "Very Low.",
+        "security": "Very High (no external credentials).",
+        "future_saas_compatibility": "High (same core catalog domain as future SaaS).",
+        "satisfies_original_customer_objective": "NO (minimal value for only ~5 listings unless customer values organization/reminders)."
+      }
+    },
+    {
+      "id": "H",
+      "name": "Other Officially Documented Zero-Cost Alternative (Wallapop Club + Organic SEO)",
+      "evidence_tag": "VERIFIED",
+      "evaluation": {
+        "compatible_with_free_accounts": "YES — free automatic Wallapop Club membership (points from completed Wallapop Envíos/locker sales -> Destacado discounts in Spain, excluding motors/real estate/jobs/services) + organic SEO/shipping levers.",
+        "compatible_with_two_accounts": "Club points are per-account & non-transferable.",
+        "initial_cost_eur": "0",
+        "monthly_cost_eur": "0",
+        "automation_capabilities": "NONE (manual inside Wallapop app).",
+        "authorization_requirements": "None (built into Wallapop).",
+        "required_customer_interaction": "Enable shipping, complete sales, redeem Club points manually.",
+        "reliability": "High (first-party).",
+        "account_suspension_risk": "Very Low.",
+        "maintenance_complexity": "Zero.",
+        "security": "Very High.",
+        "future_saas_compatibility": "Low standalone (advisory feature inside Option E/G).",
+        "satisfies_original_customer_objective": "PARTIAL (zero-cost visibility & discounted boosts, zero automation, excludes non-shippable verticals)."
+      }
+    }
+  ]
+}

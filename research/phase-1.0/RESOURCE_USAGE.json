@@ -1,0 +1,39 @@
+{
+  "phase": "1.0",
+  "project": "Sellnoww (sellnoww.com)",
+  "measurement_date": "2026-12-27",
+  "host_measured": "Local Linux x86_64 WSL2 (Python 3.12.3, sqlite3 3.45.1) — NOT measured on GCP sellnoww-server",
+  "measured": {
+    "direct_runtime_dependencies": 1,
+    "runtime_packages_with_transitives": 5,
+    "runtime_package_list": [
+      "pydantic==2.14.4",
+      "pydantic_core==2.50.5",
+      "annotated-types==0.8.0",
+      "typing_extensions==4.16.0",
+      "typing-inspection==0.4.5"
+    ],
+    "dev_packages_additional": 6,
+    "lockfile_packages_total": 11,
+    "venv_packages_total_incl_pip_and_sellnoww": 13,
+    "cli_startup_version_ms_samples": [106.0, 121.3, 120.5, 99.2, 97.8],
+    "cli_startup_version_ms_avg": 109.0,
+    "clean_initial_sqlite_db_bytes": 73728,
+    "clean_initial_sqlite_db_kib": 72.0,
+    "dry_run_duration_ms": 104.1,
+    "dry_run_peak_rss_kib": 34280,
+    "dry_run_peak_rss_mib": 33.48,
+    "pytest_duration_seconds": 0.32,
+    "pytest_tests_passed": 38
+  },
+  "estimates_and_target_notes": {
+    "target_server_ram_mib": 1024,
+    "dry_run_peak_rss_pct_of_1gb_estimate": 3.27,
+    "persistent_background_processes": 0,
+    "web_server_footprint_mib": 0,
+    "log_rotation_cap_default_bytes_per_file": 1048576,
+    "log_rotation_backup_count_default": 5,
+    "max_log_disk_default_mib_approx": 6.0,
+    "note": "Actual memory/startup on GCP sellnoww-server (~1 GB RAM, different CPU/architecture) must be re-measured after authorized deployment."
+  }
+}

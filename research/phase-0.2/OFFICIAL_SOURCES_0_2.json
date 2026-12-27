@@ -1,0 +1,289 @@
+{
+  "audit_date": "2026-12-27",
+  "project": "Sellnoww (sellnoww.com)",
+  "phase": "0.2",
+  "note": "Primary official sources directly verified on 2026-12-27. Complements /home/huguitto/sellnoww/research/phase-0.1/OFFICIAL_SOURCES.json without modifying Phase 0.1.",
+  "primary_official_sources": [
+    {
+      "id": "WP02-HELP-01",
+      "category": "wallapop_free_account",
+      "title": "Subir producto (free photo & category limits)",
+      "url": "https://ayuda.wallapop.com/hc/es-es/articles/360004665098-Subir-producto",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-12-27",
+      "status": "VERIFIED",
+      "key_findings": "Free accounts: max 10 photos; active limits: General 200, Motor & Accessories 50, Cars 2, Motos 2, Real Estate 2, Services & Jobs 2."
+    },
+    {
+      "id": "WP02-HELP-02",
+      "category": "wallapop_free_account",
+      "title": "Editar producto (edit, reserve, sold, delete)",
+      "url": "https://ayuda.wallapop.com/hc/es-es/articles/360004665078-Editar-producto",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-12-26",
+      "status": "VERIFIED",
+      "key_findings": "Allows editing photos/title/description/price unless sale in progress; Reserve is reversible; Sold is irreversible; Delete blocked during active sale."
+    },
+    {
+      "id": "WP02-HELP-03",
+      "category": "wallapop_free_account",
+      "title": "Producto caducado (60-day expiry & reactivation)",
+      "url": "https://ayuda.wallapop.com/hc/es-es/articles/360011155498-Producto-caducado",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-12-26",
+      "status": "VERIFIED",
+      "key_findings": "Listings expire every 2 months; exempt if active Destacado, PRO, or Envíos transaction. Reactivation restores visibility and prompts paid Destacado for top ranking."
+    },
+    {
+      "id": "WP02-HELP-04",
+      "category": "wallapop_republish",
+      "title": "Copia productos para publicarlos de nuevo",
+      "url": "https://ayuda.wallapop.com/hc/es-es/articles/6554050272657-Copia-productos-para-publicarlos-de-nuevo",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-12-26",
+      "status": "VERIFIED",
+      "key_findings": "Copy-to-republish applies AFTER a product has been sold and delivered."
+    },
+    {
+      "id": "WP02-HELP-05",
+      "category": "wallapop_pro",
+      "title": "¿Qué son las suscripciones Wallapop Pro?",
+      "url": "https://ayuda.wallapop.com/hc/es-es/articles/21103778029841--Qu%C3%A9-son-las-suscripciones-Wallapop-Pro",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-12-24",
+      "status": "VERIFIED",
+      "key_findings": "Confirms copy-listing convenience, non-expiring listings, badge, cover photo & business info are PRO subscription benefits."
+    },
+    {
+      "id": "WP02-HELP-06",
+      "category": "wallapop_free_promo",
+      "title": "Wallapop Club",
+      "url": "https://ayuda.wallapop.com/hc/es-es/articles/38061433636753-Wallapop-Club",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-12-27",
+      "status": "VERIFIED",
+      "key_findings": "Free automatic loyalty program; points earned from completed Wallapop Envíos/locker sales & challenges; Spain only: Destacado discounts (excludes cars, motos, jobs, services, real estate)."
+    },
+    {
+      "id": "WP02-HELP-07",
+      "category": "wallapop_dsa_multi_account",
+      "title": "Identifica tu cuenta (Particular vs Profesional)",
+      "url": "https://ayuda.wallapop.com/hc/es-es/articles/15028327631249-Identifica-tu-cuenta",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-12-27",
+      "status": "VERIFIED",
+      "key_findings": "Free EU-law setting allowing sellers to identify as 'Profesional' ('Cuenta de negocio'), distinct from paid Wallapop PRO."
+    },
+    {
+      "id": "WP02-HELP-08",
+      "category": "wallapop_dsa_multi_account",
+      "title": "Reglamento de Servicios Digitales (DSA) y obligación de identificar profesionales",
+      "url": "https://ayuda.wallapop.com/hc/es-es/articles/22566663539217-Reglamento-de-Servicios-Digitales-DSA-y-la-obligaci%C3%B3n-de-identificar-a-los-profesionales",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-12-21",
+      "status": "VERIFIED",
+      "key_findings": "Under EU Reg. 2022/2065 (DSA), autónomos and entities must submit legal/tax info via 'Datos fiscales'. Independent of DAC7 and distinct from paid PRO."
+    },
+    {
+      "id": "WP02-HELP-09",
+      "category": "wallapop_ranking_tips",
+      "title": "Pasos a seguir para vender en Wallapop",
+      "url": "https://ayuda.wallapop.com/hc/es-es/articles/360004668877-Pasos-a-seguir-para-vender-en-Wallapop",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-12-27",
+      "status": "VERIFIED",
+      "key_findings": "Explicitly prohibits posting the same product multiple times, reusing the same photo across listings, and holding >1 account to post the same listings."
+    },
+    {
+      "id": "WP02-HELP-10",
+      "category": "wallapop_ranking_dsa",
+      "title": "Contenido recomendado en Wallapop",
+      "url": "https://ayuda.wallapop.com/hc/es-es/articles/38292492360849-Contenido-recomendado-en-Wallapop",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-12-24",
+      "status": "VERIFIED",
+      "key_findings": "7 disclosed home-feed parameters: pub date, popularity (clicks/favs/chats), buyer history, seller ratings/reports, proximity, shipping, Destacados."
+    },
+    {
+      "id": "WP02-LEGAL-01",
+      "category": "wallapop_legal",
+      "title": "Condiciones de uso (ToS §3.1.2, §3.2.3, §8.1, §9.4)",
+      "url": "https://about.wallapop.com/condiciones-de-uso/",
+      "access_date": "2026-12-27",
+      "status": "VERIFIED",
+      "key_findings": "Prohibits external bots/software unless authorized; commercial use requires Professional User; 2-month expiry clock; Destacados forfeited on delete/sold."
+    },
+    {
+      "id": "WP02-LEGAL-02",
+      "category": "wallapop_legal",
+      "title": "Política del uso indebido de la cuenta",
+      "url": "https://about.wallapop.com/politica-del-uso-indebido-de-la-cuenta/",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-12",
+      "status": "VERIFIED",
+      "key_findings": "Non-pro users face suspension of secondary accounts. Verified professional users may hold >1 account ONLY without duplicate listings."
+    },
+    {
+      "id": "WP02-LEGAL-03",
+      "category": "wallapop_legal",
+      "title": "Política de estándares de anuncio",
+      "url": "https://about.wallapop.com/politica-de-estandares-de-anuncio/",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-12",
+      "status": "VERIFIED",
+      "key_findings": "Prohibits duplicate listings and unauthorized third-party images."
+    },
+    {
+      "id": "WP02-LEGAL-04",
+      "category": "wallapop_legal",
+      "title": "Política de uso contrario a la finalidad del servicio",
+      "url": "https://about.wallapop.com/politica-de-uso-contrario-a-la-finalidad-del-servicio/",
+      "access_date": "2026-12-27",
+      "last_updated": "2026-12",
+      "status": "VERIFIED",
+      "key_findings": "Prohibits spam (repetitive/massive publishing without genuine intent)."
+    },
+    {
+      "id": "WP02-DEV-01",
+      "category": "wallapop_api",
+      "title": "Wallapop Connect API — Auth & Listing Guide",
+      "url": "https://developers.wallapop.com/pages/api-essentials/auth",
+      "access_date": "2026-12-27",
+      "status": "VERIFIED",
+      "key_findings": "Partner-gated Aggregator/Direct API targeting commercial PRO sellers; zero free-account API."
+    },
+    {
+      "id": "WP02-INFRA-01",
+      "category": "infra_terms",
+      "title": "Vercel Terms of Service (Hobby non-commercial restriction)",
+      "url": "https://vercel.com/legal/terms",
+      "access_date": "2026-12-27",
+      "status": "VERIFIED",
+      "key_findings": "Verbatim: 'You shall only use the Services under a Hobby plan for your personal or non-commercial use.' Also grants AI/ML training rights on Hobby content."
+    },
+    {
+      "id": "WP02-INFRA-02",
+      "category": "infra_limits",
+      "title": "Vercel Fair Use Guidelines & Hobby Plan Docs",
+      "url": "https://vercel.com/docs/limits/fair-use-guidelines",
+      "access_date": "2026-12-27",
+      "status": "VERIFIED",
+      "key_findings": "Hobby: 100 GB Fast Data Transfer, 1M function invocations, 4h Active CPU, 10 GB origin transfer; commercial use disallowed."
+    },
+    {
+      "id": "WP02-INFRA-03",
+      "category": "infra_limits",
+      "title": "Cloudflare Workers Limits & Pricing",
+      "url": "https://developers.cloudflare.com/workers/platform/limits/",
+      "access_date": "2026-12-27",
+      "status": "VERIFIED",
+      "key_findings": "Free: 100,000 req/day, 10 ms CPU/invocation, 128 MB RAM, 50 subrequests/req, 5 Cron Triggers/account, 100 Workers."
+    },
+    {
+      "id": "WP02-INFRA-04",
+      "category": "infra_limits",
+      "title": "Cloudflare Pages Limits",
+      "url": "https://developers.cloudflare.com/pages/platform/limits/",
+      "access_date": "2026-12-27",
+      "status": "VERIFIED",
+      "key_findings": "Free: 500 builds/mo (1 concurrent, 20 min timeout), unlimited static assets & bandwidth, custom domains."
+    },
+    {
+      "id": "WP02-INFRA-05",
+      "category": "infra_limits",
+      "title": "Cloudflare D1 Limits & Pricing",
+      "url": "https://developers.cloudflare.com/d1/platform/limits/",
+      "access_date": "2026-12-27",
+      "status": "VERIFIED",
+      "key_findings": "Free: 10 DBs, 500 MB/db (5 GB total), 5M row reads/day, 100k row writes/day, 7-day Time Travel (PITR)."
+    },
+    {
+      "id": "WP02-INFRA-06",
+      "category": "infra_limits",
+      "title": "Cloudflare Cron Triggers",
+      "url": "https://developers.cloudflare.com/workers/configuration/cron-triggers/",
+      "access_date": "2026-12-27",
+      "status": "VERIFIED",
+      "key_findings": "Up to 5 Cron Triggers per free account; direct D1 binding; no repo-inactivity disable."
+    },
+    {
+      "id": "WP02-INFRA-07",
+      "category": "infra_limits",
+      "title": "Supabase Pricing & Free Tier",
+      "url": "https://supabase.com/pricing",
+      "access_date": "2026-12-27",
+      "status": "VERIFIED",
+      "key_findings": "Free: 500 MB DB, 50k MAU, 1 GB storage, 5 GB egress, no backups, pauses after 7 days of inactivity."
+    },
+    {
+      "id": "WP02-INFRA-08",
+      "category": "infra_limits",
+      "title": "Neon Postgres Pricing",
+      "url": "https://neon.com/pricing",
+      "access_date": "2026-12-27",
+      "status": "VERIFIED",
+      "key_findings": "Free: 100 projects, 1 GB/project, 100 CU-hrs/mo, scales to zero with auto-wake, no credit card."
+    },
+    {
+      "id": "WP02-INFRA-09",
+      "category": "infra_limits",
+      "title": "GitHub Actions Billing & Scheduled Workflow Rules",
+      "url": "https://docs.github.com/en/billing/concepts/product-billing/github-actions",
+      "access_date": "2026-12-27",
+      "status": "VERIFIED",
+      "key_findings": "Private repos free: $12 compute value (~2,000 Linux min/mo), 500 MB storage; scheduled workflows auto-disable after 60 days without repo activity."
+    },
+    {
+      "id": "WP02-INFRA-10",
+      "category": "infra_limits",
+      "title": "GitHub Actions Events (60-day schedule disable)",
+      "url": "https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows",
+      "access_date": "2026-12-27",
+      "status": "VERIFIED",
+      "key_findings": "Confirms scheduled cron workflows automatically disable after 60 days of repository inactivity."
+    },
+    {
+      "id": "WP02-INFRA-11",
+      "category": "infra_limits",
+      "title": "Resend Pricing",
+      "url": "https://resend.com/pricing",
+      "access_date": "2026-12-27",
+      "status": "VERIFIED",
+      "key_findings": "Free: 3,000 emails/mo (100/day), no credit card."
+    }
+  ],
+  "secondary_provider_summaries": [
+    {
+      "id": "SEC02-01",
+      "provider": "Render Free",
+      "url": "https://render.com/docs/free",
+      "access_date": "2026-12-27",
+      "status": "VERIFIED",
+      "key_findings": "Search summary verified against Render policy: free web sleeps after 15 min, free Postgres deleted after 30 days (+14d grace); not intended for production."
+    },
+    {
+      "id": "SEC02-02",
+      "provider": "Fly.io",
+      "url": "https://fly.io/docs/about/pricing/",
+      "access_date": "2026-12-27",
+      "status": "VERIFIED",
+      "key_findings": "Credit card required for persistent Free plan ($5/mo credit); rolls over into pay-as-you-go billing above $5."
+    },
+    {
+      "id": "SEC02-03",
+      "provider": "Railway Free",
+      "url": "https://railway.com/pricing",
+      "access_date": "2026-12-27",
+      "status": "VERIFIED",
+      "key_findings": "$5/mo non-rollover usage credit, 1 vCPU / 0.5 GB RAM, sleeps after 5–10 min outbound inactivity."
+    },
+    {
+      "id": "SEC02-04",
+      "provider": "Cloudflare Commercial Use Terms",
+      "url": "https://www.cloudflare.com/terms/",
+      "access_date": "2026-12-27",
+      "status": "VERIFIED",
+      "key_findings": "Cloudflare permits commercial production workloads on Free Workers/Pages/D1 tiers within quota limits (no Hobby-style non-commercial ban)."
+    }
+  ]
+}

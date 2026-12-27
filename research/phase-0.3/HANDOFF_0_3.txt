@@ -1,0 +1,130 @@
+================================================================================
+SELLNOWW — PHASE 0.3 HANDOFF DOCUMENT
+Real Workflow & Integration Validation
+================================================================================
+Project:     Sellnoww (sellnoww.com)
+Phase:       0.3 — Research & Validation Planning Only (No Code Implemented)
+Date:        2026-12-27
+Prior Phases: /home/huguitto/sellnoww/research/phase-0.1/ (preserved untouched)
+              /home/huguitto/sellnoww/research/phase-0.2/ (preserved untouched)
+
+FINAL VERDICT: **BLOCKED_PENDING_CUSTOMER_EVIDENCE**
+(Note: Authorized free-account automation remains **NO-GO** under currently
+ verified official Wallapop documentation and policies.)
+
+--------------------------------------------------------------------------------
+1. EXECUTIVE SUMMARY
+--------------------------------------------------------------------------------
+Phase 0.3 completed targeted validation of the competitor landscape, native
+web/mobile parity, official Wallapop contact channels, and remaining workflow
+unknowns. No competitor provides verifiable proof of an authorized free-account
+daily republication tool — all auto-republish competitors rely on unofficial
+UI/browser delete-and-recreate automation, while authorized Connect API
+integrators are strictly Wallapop PRO catalog-sync services.
+
+At the same time, **the customer's actual manual workflow has not yet been
+observed or confirmed**. Without customer answers and a short screen recording,
+we cannot verify what exact operation they mean by "daily republication",
+whether their 2 accounts are compliant, or whether they observe real ranking
+improvement. Per the Phase 0.3 decision framework, this maps to **Outcome E
+(Pending customer evidence)** layered atop **Outcome C/D** (free-account
+automation is unauthorized/unsupported).
+
+--------------------------------------------------------------------------------
+2. NEW FINDINGS & EVIDENCE CLASSIFICATION SUMMARY
+--------------------------------------------------------------------------------
+- Competitor split confirmed [VERIFIED]:
+  * Unofficial auto-republish bots (MitikLive, Redrip, Wallapop Relist Masivo,
+    ZebraBot, GolemJob) -> delete+recreate via browser/app UI, NO verified
+    Wallapop authorization [POLICY_RESTRICTED]. Ruit's renewal authorization
+    is [UNVERIFIED].
+  * Authorized Connect API integrators (BtoMarket, RodaraConnect, Portal Hero)
+    -> PRO-only catalog/stock sync, NO free accounts, NO daily republish
+    [VERIFIED websites; commercial partner list non-public].
+  * Control check: Crosslist & Vendoo do NOT support Wallapop [VERIFIED].
+- "PRO Comercial" vs. app-store PRO nuance [UNVERIFIED]: BtoMarket explicitly
+  claims standard mobile-app PRO does NOT unlock Connect API access. Added to
+  the Wallapop clarification draft.
+- Official support ticket form URL confirmed [VERIFIED]:
+  https://ayuda.wallapop.com/hc/es-es/requests/new?ticket_form_id=360000110798
+  (`dsa-poc@wallapop.com` is DSA-only; `todopro@wallapop.com` is UNVERIFIED).
+- Native web vs. mobile parity confirmed [VERIFIED] for free actions (create,
+  edit, reserve/unreserve, sold, delete, 60-day reactivate, shipping, boosts).
+- Zero live tests executed -> NO item is classified EMPIRICALLY_VALIDATED.
+- Customer workflow & account facts -> [BLOCKED_PENDING_CUSTOMER_EVIDENCE].
+- EUR 0 provisional architecture (Cloudflare Pages/Workers/D1/Cron + Resend
+  Free) -> preserved untouched, NOT provisioned.
+
+--------------------------------------------------------------------------------
+3. COMMERCIAL DECISION FRAMEWORK (SECTION 12)
+--------------------------------------------------------------------------------
+- Outcome A (Fully automated & authorized, EUR 0):   NOT MET
+- Outcome B (Partially automated & authorized):      NOT MET (no free API)
+- Outcome C (Technically possible, NOT authorized):  APPLIES to bot/delete-
+                                                     repost workarounds -> DO
+                                                     NOT IMPLEMENT.
+- Outcome D (Unsupported or ineffective):            APPLIES to native free
+                                                     daily reactivation (absent)
+                                                     & unverified ranking gain.
+- Outcome E (Pending customer evidence):             **CURRENT GATE** — stop
+                                                     and collect customer
+                                                     answers + recording first.
+
+Do NOT build a reminder dashboard just to keep developing. Do NOT switch
+marketplaces without validating a separate commercial opportunity.
+
+--------------------------------------------------------------------------------
+4. ACCEPTANCE CRITERIA CHECKLIST (SECTION 15)
+--------------------------------------------------------------------------------
+[PASS] Exact remaining technical uncertainties identified.
+[PASS] Concise Spanish customer questionnaire prepared.
+[PASS] Actual customer workflow marked BLOCKED_PENDING_CUSTOMER_EVIDENCE.
+[PASS] Relevant native operations classified (web/mobile/free/PRO/policy).
+[PASS] Remaining authorized integration possibilities investigated.
+[PASS] Competitor claims evaluated (10 entries incl. control check).
+[PASS] Safe manual validation protocol prepared (not executed).
+[PASS] Direct Wallapop clarification request prepared (not sent).
+[PASS] Claims tagged with exact Phase 0.3 evidence vocabulary.
+[PASS] Total additional expenditure remains EUR 0.
+[PASS] Zero unauthorized ops, zero code, zero installs, zero commits,
+       zero edits to Phase 0.1 or Phase 0.2.
+
+--------------------------------------------------------------------------------
+5. DELIVERABLES INDEX (/home/huguitto/sellnoww/research/phase-0.3/)
+--------------------------------------------------------------------------------
+1. CUSTOMER_WORKFLOW_VALIDATION.txt
+2. REAL_WORKFLOW_AND_INTEGRATION_FINDINGS.txt
+3. COMPETITOR_VALIDATION.json
+4. MANUAL_VALIDATION_PROTOCOL.txt
+5. WALLAPOP_CLARIFICATION_REQUEST.txt
+6. HANDOFF_0_3.txt (this file)
+
+--------------------------------------------------------------------------------
+6. REMAINING BLOCKERS & RECOMMENDED NEXT ACTION
+--------------------------------------------------------------------------------
+Blockers:
+  1. Missing customer workflow answers & redacted screen recording
+     [BLOCKED_PENDING_CUSTOMER_EVIDENCE].
+  2. No authorized Wallapop API for free accounts [UNSUPPORTED /
+     REQUIRES_AUTHORIZATION].
+  3. No free native daily reactivation/bump; delete+repost violates spam/
+     duplicate policies [POLICY_RESTRICTED].
+  4. Ranking uplift from edit/reactivation unproven [UNVERIFIED].
+  5. Unconfirmed direct Wallapop answers on DSA/PRO-API/multi-account rules.
+
+Smallest Meaningful Next Step (STOP — requires explicit founder approval):
+  1. Send `CUSTOMER_WORKFLOW_VALIDATION.txt` Spanish questionnaire + screen
+     recording request to the customer (NO passwords/cookies/private chats).
+  2. Optionally approve and submit `WALLAPOP_CLARIFICATION_REQUEST.txt` via
+     Wallapop's official support form.
+  3. Once both responses arrive, decide cleanly:
+     - Pause/decline free-account automation project (most likely if customer
+       expects hands-off daily republication at EUR 0), OR
+     - Evaluate manual validation (`MANUAL_VALIDATION_PROTOCOL.txt`) if
+       customer confirms a legitimate supported operation worth measuring.
+
+STATUS: STOPPED after Phase 0.3. Do NOT proceed to Phase 0.4 without explicit
+human approval.
+================================================================================
+END OF HANDOFF_0_3.txt
+================================================================================

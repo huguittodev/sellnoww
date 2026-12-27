@@ -1,0 +1,71 @@
+{
+  "audit_date": "2026-12-27",
+  "project": "Sellnoww (sellnoww.com)",
+  "phase": "0.2",
+  "current_reality_mapping": "Scenario E (requested daily republication is unsupported/policy-restricted) combined with Scenario C (only manual assisted workflows exist at EUR 0 without Wallapop PRO).",
+  "anti_pivot_notice": "Do NOT build an unrelated inventory management SaaS simply because the original daily-republish automation is unavailable. Either obtain explicit customer agreement for a smaller manual visibility/reminder scope, or pivot the target customer segment to Wallapop PRO / eBay commercial sellers.",
+  "scenarios": [
+    {
+      "id": "A",
+      "name": "Authorized, Fully Automated, Zero-Cost Solution Exists",
+      "currently_exists": false,
+      "evidence_tag": "UNSUPPORTED",
+      "satisfies_original_requirements": "YES (hypothetical only — does NOT exist for free Wallapop accounts)",
+      "expected_customer_experience": "Hands-off automated daily visibility refresh.",
+      "founder_maintenance_requirements": "Low.",
+      "actual_additional_costs_eur": "0",
+      "should_development_proceed": "N/A — path does not exist.",
+      "requires_customer_approval_of_revised_scope": "N/A."
+    },
+    {
+      "id": "B",
+      "name": "Authorized, Partially Automated, Zero-Cost Solution Exists",
+      "currently_exists": false,
+      "evidence_tag": "UNSUPPORTED",
+      "satisfies_original_requirements": "PARTIAL (hypothetical — no authorized API exists for free accounts at all)",
+      "expected_customer_experience": "Automated reads/sync with manual trigger for unsupported actions.",
+      "founder_maintenance_requirements": "Medium.",
+      "actual_additional_costs_eur": "0",
+      "should_development_proceed": "N/A — path does not exist for free Wallapop accounts.",
+      "requires_customer_approval_of_revised_scope": "N/A."
+    },
+    {
+      "id": "C",
+      "name": "Only Manual Assisted Workflows Are Available (Zero-Cost)",
+      "currently_exists": true,
+      "evidence_tag": "VERIFIED",
+      "satisfies_original_requirements": "NO — does NOT provide daily republication, full automation, or guaranteed visibility uplift. Supports organic SEO hygiene, 60-day expiry reminders, duplicate warnings, and Wallapop Club guidance.",
+      "expected_customer_experience": "Modest value for ~5 listings; requires daily/periodic manual effort inside Wallapop app. High risk customer will perceive low ROI if they expected automation.",
+      "founder_maintenance_requirements": "Very Low (Cloudflare Free + Resend Free) once built, or manual time during concierge test.",
+      "actual_additional_costs_eur": "0 (EUR 0/mo, EUR 0 initial; ~24–36h founder dev effort if software built)",
+      "should_development_proceed": "CONDITIONAL — ONLY after customer explicitly accepts revised manual scope in writing (start with 0-code concierge validation first).",
+      "requires_customer_approval_of_revised_scope": "YES (mandatory)."
+    },
+    {
+      "id": "D",
+      "name": "Wallapop PRO or Paid Infrastructure Required",
+      "currently_exists": true,
+      "evidence_tag": "VERIFIED",
+      "note": "Unlocks authorized Connect API & manual deactivate/activate slot rotation — STILL does NOT unlock automated Destacados, bump/renew, or guaranteed ranking.",
+      "satisfies_original_requirements": "NO (violates customer's refusal of Wallapop PRO and founder's EUR 0 infra cap; still lacks bump/republish API).",
+      "expected_customer_experience": "Good for high-volume commercial catalogs (50–400+ SKUs), poor ROI for 5 listings.",
+      "founder_maintenance_requirements": "Medium–High (Connect partner onboarding, token rotation lock, IP limits, no sandbox).",
+      "actual_additional_costs_eur": "Sellnoww infra ~USD 50–62/mo (Phase 0.1) + customer-borne Wallapop PRO (~EUR 45–68/mo per account, UNVERIFIED live ES/IT/PT pricing).",
+      "should_development_proceed": "NO for this customer; YES ONLY for a separate commercial PRO customer segment.",
+      "requires_customer_approval_of_revised_scope": "YES (major budget & scope change)."
+    },
+    {
+      "id": "E",
+      "name": "Requested Daily Republication Is Not Supported or Permitted",
+      "currently_exists": true,
+      "evidence_tag": "POLICY_RESTRICTED",
+      "secondary_tag": "UNSUPPORTED",
+      "satisfies_original_requirements": "NO — confirmed impossible legitimately for free Wallapop accounts.",
+      "expected_customer_experience": "Cannot deliver what was requested without risking account bans (ToS §3.1.2, Spam/Duplicate policies) and destroying favorites/chats.",
+      "founder_maintenance_requirements": "Zero if cleanly declined.",
+      "actual_additional_costs_eur": "0",
+      "should_development_proceed": "NO for original request. Be transparent, decline unauthorized automation, and offer Scenario C (concierge/assisted) OR target paying PRO / eBay sellers.",
+      "requires_customer_approval_of_revised_scope": "YES — if customer still wants assisted visibility service or chooses to walk away."
+    }
+  ]
+}

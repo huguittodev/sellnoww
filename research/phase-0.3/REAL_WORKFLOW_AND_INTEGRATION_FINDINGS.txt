@@ -1,0 +1,171 @@
+================================================================================
+SELLNOWW — PHASE 0.3: REAL WORKFLOW & INTEGRATION FINDINGS
+Native Operations, Authorized Integration Gaps & Refinements vs. Phases 0.1/0.2
+================================================================================
+Project:     Sellnoww (sellnoww.com)
+Phase:       0.3 — Real Workflow & Integration Validation
+Audit Date:  2026-12-27
+
+Evidence Classification Tags:
+  VERIFIED | EMPIRICALLY_VALIDATED | UNVERIFIED | UNSUPPORTED |
+  POLICY_RESTRICTED | REQUIRES_AUTHORIZATION | BLOCKED_PENDING_CUSTOMER_EVIDENCE
+
+NOTE: Zero live tests were executed in Phase 0.3; therefore NO item is marked
+EMPIRICALLY_VALIDATED.
+
+--------------------------------------------------------------------------------
+1. NEW FINDINGS & REFINEMENTS VS. PHASES 0.1 AND 0.2
+--------------------------------------------------------------------------------
+1. Commercial vs. App-Store Wallapop PRO nuance  [UNVERIFIED]:
+   Partner integrator BtoMarket publicly states that standard self-serve
+   mobile-app Wallapop PRO subscriptions do NOT unlock Connect API access; a
+   commercial-contracted "Wallapop PRO Comercial" account is required. Include
+   this in direct Wallapop confirmation if pursuing PRO sellers later.
+2. Competitor market split confirmed  [VERIFIED]:
+   All discovered "daily auto-republish" tools (MitikLive, Redrip, Wallapop
+   Relist Masivo, ZebraBot, GolemJob) rely on browser extensions/desktop/Android
+   UI automation performing delete-and-recreate without independently verified
+   Wallapop authorization. All confirmed Connect API integrators (BtoMarket,
+   RodaraConnect, Portal Hero) are PRO-only catalog/stock sync tools with NO
+   free-account support and NO daily bump/republish feature.
+   (Ruit's official authorization status for auto-republishing is UNVERIFIED.)
+3. Web vs. Mobile native parity verified  [VERIFIED]:
+   Core free actions (create, edit, reserve, sold, delete, 60-day reactivate,
+   shipping toggle, Destacados purchase) exist on both web and mobile.
+   On desktop web, Reserve and Sold can also be toggled directly from chat.
+4. Official Wallapop support ticket URL confirmed  [VERIFIED]:
+   https://ayuda.wallapop.com/hc/es-es/requests/new?ticket_form_id=360000110798
+   (found directly in official Help Center article 360010787978).
+   `dsa-poc@wallapop.com` is DSA/GPSR regulatory-only (do NOT use for API/sales).
+   `todopro@wallapop.com` remains a secondary ecosystem reference [UNVERIFIED].
+
+No contradictions found that overturn Phase 0.2: authorized free-account API
+automation remains UNSUPPORTED / POLICY_RESTRICTED.
+
+--------------------------------------------------------------------------------
+2. NATIVE WALLAPOP OPERATIONS CLASSIFICATION (SECTION 6)
+--------------------------------------------------------------------------------
+Native UI availability does NOT constitute third-party automation authorization.
+
+OP A: Editing an active listing ("Editar producto")
+  - Free accounts: YES [VERIFIED] | Web & Mobile: YES [VERIFIED]
+  - Classification: Any | Subscription: None (free)
+  - Preserves listing ID: YES [VERIFIED]
+  - Preserves favorites & chats: YES [VERIFIED]
+  - Changes pub recency: UNVERIFIED (not documented)
+  - May change search visibility: Indirectly via better title/desc/photos/price/
+    shipping match [VERIFIED]; recency bump UNVERIFIED
+  - Repeated daily use supported: No explicit cap documented [UNVERIFIED]
+  - Authorized 3rd-party automation: NO on free [UNSUPPORTED / REQUIRES_AUTHORIZATION]
+
+OP B: Reactivating an expired listing (after 60 days — "Reactivar producto")
+  - Free accounts: YES [VERIFIED] | Web & Mobile: YES [VERIFIED]
+  - Classification: Any | Subscription: None (PRO items do not expire)
+  - Preserves listing ID: YES [VERIFIED]
+  - Preserves favorites & chats: Preserved in standard flow [UNVERIFIED empirically]
+  - Changes pub recency: UNVERIFIED (article 360011155498 recommends Destacado)
+  - May change search visibility: Restores Hidden -> Active [VERIFIED]; ranking
+    gain above active items UNVERIFIED
+  - Repeated daily use supported: NO (only triggers every 60 days) [UNSUPPORTED]
+  - Authorized 3rd-party automation: NO on free [UNSUPPORTED]
+
+OP C: Deactivating & reactivating an active listing
+  - Free accounts: NO [UNSUPPORTED — PRO only] | Web & Mobile: PRO UI [VERIFIED]
+  - Classification: PRO subscriber | Subscription: Wallapop PRO required
+  - Preserves listing ID / favs / chats: UNVERIFIED empirically
+  - Changes pub recency / visibility: UNVERIFIED
+  - Repeated daily use supported: UNVERIFIED (documented for stock rotation only)
+  - Authorized 3rd-party automation: NO on free [UNSUPPORTED]
+
+OP D: Native listing renewal (free bump/refresh button)
+  - Free accounts: NO [UNSUPPORTED] | Web & Mobile: Does not exist [VERIFIED]
+  - All other fields: N/A [UNSUPPORTED]
+
+OP E: Native listing republication (delete & recreate active identical item)
+  - Free accounts: Clickable manually, NOT a supported renewal feature
+  - Web & Mobile: Manual UI exists; automated repetition POLICY_RESTRICTED
+  - Preserves listing ID: NO (new ID created) [VERIFIED]
+  - Preserves favorites & chats: NO — DESTROYED [VERIFIED]
+  - Changes pub recency: YES (new creation timestamp) [VERIFIED]
+  - May change search visibility: Hypothetically higher in "Novedades" [UNVERIFIED
+    empirically], offset by loss of favorites/chats (Home-feed factors)
+  - Repeated daily use supported: NO [POLICY_RESTRICTED — Spam/Duplicate policy]
+  - Authorized 3rd-party automation: NO [POLICY_RESTRICTED]
+
+OP F: Copying a listing (after sold & delivered)
+  - Free accounts: Documented in Help Center 6554050272657 (also listed as PRO
+    benefit in 21103778029841 — free-tier parity UNVERIFIED)
+  - Web & Mobile: App workflow documented (Ventas > Finalizadas) [VERIFIED]
+  - Preserves listing ID / favs / chats: NO (creates new listing) [VERIFIED]
+  - Changes pub recency: YES (new listing) [VERIFIED]
+  - Repeated daily use supported: NO (only valid after real sale & delivery)
+  - Authorized 3rd-party automation: NO on free [UNSUPPORTED]
+
+OP G: Free visibility features (organic SEO + Wallapop Envíos + Wallapop Club)
+  - Free accounts: YES [VERIFIED] | Web & Mobile: YES [VERIFIED]
+  - Preserves listing ID / favs / chats: YES [VERIFIED]
+  - May change search visibility: YES (shipping & relevance are disclosed DSA
+    ranking factors; Club gives Spain-only Destacado discounts from shipping
+    sales, excluding cars/motos/jobs/services/real estate) [VERIFIED]
+  - Repeated daily use supported: N/A (ongoing hygiene)
+  - Authorized 3rd-party automation: NO on free [UNSUPPORTED]
+
+OP H: Reserve / Unreserve (exploratory note — NOT republication)
+  - Free accounts: YES [VERIFIED] | Web (incl. chat) & Mobile: YES [VERIFIED]
+  - Purpose: Agreement with buyer (NOT a visibility/ranking tool). Whether
+    toggling affects ranking is UNVERIFIED and NOT recommended to abuse.
+
+--------------------------------------------------------------------------------
+3. AUTHORIZED INTEGRATION GAP ANALYSIS (SECTION 8)
+--------------------------------------------------------------------------------
+- Authorized integration for daily reactivation on free accounts: NO [UNSUPPORTED].
+- Does free EU DSA professional verification unlock Connect API?
+  No evidence of eligibility; API targets commercial PRO [UNSUPPORTED /
+  REQUIRES_AUTHORIZATION — asked directly in WALLAPOP_CLARIFICATION_REQUEST.txt].
+- Official automation partnership or exception for free accounts: None published
+  [UNVERIFIED — asked directly in clarification request].
+- Approved third-party provider supporting free-account daily renewal: NONE
+  identified in competitor review [VERIFIED absence among reviewed tools].
+- Authorized user-triggered integration (e.g., 1-click button calling API):
+  Still requires Connect API credentials & PRO status [UNSUPPORTED on free].
+- Supported API without Wallapop PRO: NONE identified [UNSUPPORTED].
+- Achievable via another supported operation? Only organic visibility hygiene
+  (shipping, photos, title/description, pricing, ratings) and Wallapop Club.
+
+Execution Mode Comparison:
+| Mode                      | Free Wallapop Status        | Meets Original Ask? |
+|---------------------------|-----------------------------|---------------------|
+| Fully automatic execution | UNSUPPORTED / POLICY_RESTR. | NO (unavailable)    |
+| User-triggered API exec.  | UNSUPPORTED / REQUIRES_AUTH | NO (unavailable)    |
+| Assisted manual execution | VERIFIED (reminders/guides) | NO (not automation) |
+| Unsupported / bot exec.   | POLICY_RESTRICTED (banned)  | REJECTED            |
+
+--------------------------------------------------------------------------------
+4. PROVISIONAL ZERO-COST ARCHITECTURE PRESERVATION (SECTION 11)
+--------------------------------------------------------------------------------
+Unchanged and NOT provisioned: Next.js + TypeScript + Tailwind CSS + shadcn/ui +
+Cloudflare Pages/Workers + Cloudflare D1 + Cloudflare Cron Triggers + Resend Free
+(EUR 0/mo, EUR 0 initial). No VPS, Redis, BullMQ, paid DB, or Stripe introduced.
+Architecture is NOT the blocker; workflow evidence & authorization are.
+
+--------------------------------------------------------------------------------
+5. OFFICIAL SUPPORTING SOURCES (ACCESSED 2026-12-27)
+--------------------------------------------------------------------------------
+- https://ayuda.wallapop.com/hc/es-es/articles/360004665078-Editar-producto
+- https://ayuda.wallapop.com/hc/es-es/articles/360004665098-Subir-producto
+- https://ayuda.wallapop.com/hc/es-es/articles/360011155498-Producto-caducado
+- https://ayuda.wallapop.com/hc/es-es/articles/6554050272657-Copia-productos-para-publicarlos-de-nuevo
+- https://ayuda.wallapop.com/hc/es-es/articles/21103778029841--Qu%C3%A9-son-las-suscripciones-Wallapop-Pro
+- https://ayuda.wallapop.com/hc/es-es/articles/23521878501137-Activaci%C3%B3n-y-desactivaci%C3%B3n-de-productos
+- https://ayuda.wallapop.com/hc/es-es/articles/38061433636753-Wallapop-Club
+- https://ayuda.wallapop.com/hc/es-es/articles/15028327631249-Identifica-tu-cuenta
+- https://ayuda.wallapop.com/hc/es-es/requests/new?ticket_form_id=360000110798
+- https://about.wallapop.com/condiciones-de-uso/
+- https://about.wallapop.com/politica-de-estandares-de-anuncio/
+- https://about.wallapop.com/politica-del-uso-indebido-de-la-cuenta/
+- https://about.wallapop.com/politica-de-uso-contrario-a-la-finalidad-del-servicio/
+- https://developers.wallapop.com/pages/api-essentials/auth
+
+================================================================================
+END OF REAL_WORKFLOW_AND_INTEGRATION_FINDINGS.txt
+================================================================================

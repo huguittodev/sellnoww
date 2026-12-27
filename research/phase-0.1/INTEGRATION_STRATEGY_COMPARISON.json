@@ -1,0 +1,133 @@
+{
+  "audit_date": "2026-12-27",
+  "project": "Sellnoww (sellnoww.com)",
+  "phase": "0.1",
+  "recommended_strategy": {
+    "wallapop_primary": "Hybrid B + C + D (Authorized Partner Connect API + Official Wallapop PRO Workflows + Human-in-the-Loop Destacados/Approval)",
+    "interim_fallback_and_non_api_channels": "F (Marketplace-independent master catalog with guided manual publication / export)",
+    "future_open_api_channels": "A (Official public marketplace APIs — e.g., eBay Sell APIs)",
+    "explicitly_rejected": "E (Browser-based automation — strictly prohibited by Wallapop ToS §3.1.2 without express authorization; unacceptable suspension/legal risk)"
+  },
+  "approaches": [
+    {
+      "id": "A",
+      "name": "Official Public Marketplace API Integration",
+      "wallapop_applicability": "NOT_APPLICABLE (Wallapop has no open self-serve public API; Connect API is partner-gated -> see Approach B)",
+      "multi_marketplace_applicability": "HIGH for eBay; NOT AVAILABLE for Vinted or Milanuncios",
+      "evaluation": {
+        "technical_feasibility": "Low for Wallapop (non-existent open API); High for eBay",
+        "authorization_requirements": "Self-serve developer registration + per-seller OAuth 2.0 consent",
+        "reliability": "High (versioned REST/GraphQL APIs, webhooks, documented SLAs)",
+        "maintenance_complexity": "Low–Medium (adapter updates on API version deprecations)",
+        "account_suspension_risk": "Very Low (when adhering to API and marketplace policies)",
+        "security": "High (standard OAuth 2.0, zero password/cookie collection)",
+        "multi_account_support": "High (standard multi-tenant OAuth token isolation)",
+        "scalability": "High (governed by documented rate limits)",
+        "infrastructure_costs": "Low (standard API clients + async workers)",
+        "commercial_sustainability": "High (defensible, compliant SaaS model)",
+        "expected_customer_experience": "Excellent (fast, automated, reliable)"
+      },
+      "verdict": "RECOMMENDED_FOR_FUTURE_MARKETPLACES_LIKE_EBAY"
+    },
+    {
+      "id": "B",
+      "name": "Authorized Commercial or Partner API Integration (Wallapop Connect API)",
+      "wallapop_applicability": "PRIMARY PATH (Verified Aggregator OAuth 2.0 + PKCE flow for multi-tenant SaaS; gated on Wallapop partner approval + seller PRO subscriptions)",
+      "multi_marketplace_applicability": "HIGH for Wallapop & Vinted Pro Integrations (if allowlisted); UNVERIFIED for Milanuncios enterprise deals",
+      "evaluation": {
+        "technical_feasibility": "High for catalog/stock/rotation/orders/webhooks; NOT FEASIBLE for Destacados, bump/renew, or view analytics (absent from OpenAPI)",
+        "authorization_requirements": "Commercial partner onboarding (client_id/client_secret) + seller Wallapop PRO commercial subscription + per-account OAuth 2.0 PKCE consent",
+        "reliability": "High (actively updated through Dec 2026; strict token rotation & IP rate limit engineering required; no sandbox)",
+        "maintenance_complexity": "Medium (handle 5-min access token refresh locking, 174/5min/IP limit, attribute deprecations, prod-only testing)",
+        "account_suspension_risk": "Low if Sellnoww enforces duplicate/spam guardrails; High if customers abuse multi-account duplicates",
+        "security": "High (OAuth 2.0 PKCE, HMAC-signed webhooks, zero password/cookie storage)",
+        "multi_account_support": "High (Aggregator flow explicitly designed for SaaS multi-account management)",
+        "scalability": "Medium–High (requires egress IP pool once >150–174 concurrent refreshing accounts)",
+        "infrastructure_costs": "Low–Medium (infra low; partner API fees UNVERIFIED; seller pays Wallapop PRO)",
+        "commercial_sustainability": "High once partner agreement is secured (high moat vs non-authorized tools)",
+        "expected_customer_experience": "Very Good (seamless catalog/stock sync, rotation & sales events; Destacados remain manual UI)"
+      },
+      "verdict": "RECOMMENDED_PRIMARY_FOR_WALLAPOP"
+    },
+    {
+      "id": "C",
+      "name": "Official Seller Tools & Supported Marketplace Workflows (Wallapop PRO Native)",
+      "wallapop_applicability": "COMPLEMENTARY (PRO removes 60-day expiration, enables multi-unit stock, bulk activate/inactivate, discounts, and monthly free Destacados)",
+      "multi_marketplace_applicability": "MEDIUM (each marketplace has unique PRO/seller tooling)",
+      "evaluation": {
+        "technical_feasibility": "High (already exists inside Wallapop PRO web/app)",
+        "authorization_requirements": "Active Wallapop PRO subscription per seller account",
+        "reliability": "High (first-party supported functionality)",
+        "maintenance_complexity": "Very Low (no API breakage)",
+        "account_suspension_risk": "Very Low (native official features)",
+        "security": "High (no third-party credential sharing)",
+        "multi_account_support": "Low–Medium (requires manual switching between PRO accounts)",
+        "scalability": "Low (manual operator effort scales linearly with SKU count)",
+        "infrastructure_costs": "Zero Sellnoww infra; customer bears PRO subscription cost",
+        "commercial_sustainability": "Low standalone (no SaaS moat), High as complement to Approach B",
+        "expected_customer_experience": "Moderate standalone; Strong when orchestrated by Sellnoww alerts/checklists"
+      },
+      "verdict": "RECOMMENDED_COMPLEMENT_TO_B"
+    },
+    {
+      "id": "D",
+      "name": "Human-in-the-Loop Listing & Promotion Management",
+      "wallapop_applicability": "ESSENTIAL FOR DESTACADOS & POLICY-SENSITIVE ACTIONS (deep links, boost recommendations, approval queues before destructive/duplicate actions)",
+      "multi_marketplace_applicability": "HIGH across all marketplaces for unsupported API operations",
+      "evaluation": {
+        "technical_feasibility": "High (Sellnoww prepares recommendations, copy, checklists, and deep links; human clicks confirm in native UI)",
+        "authorization_requirements": "None for UI checklists; combines with Approach B for approved API actions",
+        "reliability": "High (immune to API gaps for Destacados/renewals)",
+        "maintenance_complexity": "Low (lightweight workflow engine & notifications)",
+        "account_suspension_risk": "Very Low (human executes native UI promotion/review actions)",
+        "security": "High (no credentials needed for human-executed actions)",
+        "multi_account_support": "High (single dashboard prioritizes tasks across all accounts)",
+        "scalability": "Medium (reduces decision fatigue, though execution click remains human)",
+        "infrastructure_costs": "Low (notifications + task queue UI)",
+        "commercial_sustainability": "Medium–High when bundled with Approach B + C",
+        "expected_customer_experience": "Good — honest expectations, protects paid Destacados, saves decision time"
+      },
+      "verdict": "RECOMMENDED_COMPLEMENT_TO_B_AND_C"
+    },
+    {
+      "id": "E",
+      "name": "Browser-Based Automation (RPA / Headless Browsers / Extensions)",
+      "wallapop_applicability": "PROHIBITED / REJECTED (Wallapop ToS §3.1.2 bans external software/bots unless authorized; anti-bot/CAPTCHA controls present)",
+      "multi_marketplace_applicability": "HIGH RISK across Wallapop, Vinted, and Milanuncios",
+      "evaluation": {
+        "technical_feasibility": "Low–Medium (fragile against DOM changes, CAPTCHAs, device fingerprinting)",
+        "authorization_requirements": "Express written permission from Wallapop required (unlikely to be granted for auto-republish/boost bots)",
+        "reliability": "Very Low (breaks silently on UI changes or anti-bot challenges)",
+        "maintenance_complexity": "Very High (constant selector fixes, session breakage)",
+        "account_suspension_risk": "CRITICAL (immediate/permanent bans, cross-account contagion, legal ToS breach)",
+        "security": "CRITICAL RISK (requires customer passwords/session cookies — explicitly prohibited by project guardrails)",
+        "multi_account_support": "Poor / High ban correlation risk",
+        "scalability": "Very Low (heavy CPU/RAM per headless browser, high failure rate)",
+        "infrastructure_costs": "High (browser farm compute, constant engineering firefighting)",
+        "commercial_sustainability": "Unviable (existential legal, churn, and reputational risk)",
+        "expected_customer_experience": "High initial appeal, catastrophic failure when accounts get banned"
+      },
+      "verdict": "REJECTED_DO_NOT_BUILD"
+    },
+    {
+      "id": "F",
+      "name": "Marketplace-Independent Catalog Management + Manual Publication Workflows",
+      "wallapop_applicability": "VIABLE INTERIM FALLBACK (zero partner-approval blocker; protects against duplicates; prepares Wallapop-ready listings/CSV/checklists)",
+      "multi_marketplace_applicability": "HIGH (works immediately for Wallapop, Vinted, Milanuncios, eBay before/alongside APIs)",
+      "evaluation": {
+        "technical_feasibility": "Very High (100% under Sellnoww's control)",
+        "authorization_requirements": "None (does not interact with marketplace servers)",
+        "reliability": "Very High (zero external API breakage)",
+        "maintenance_complexity": "Low (maintain category/attribute templates)",
+        "account_suspension_risk": "Very Low (prevents cross-account duplicates via internal guardrails)",
+        "security": "Very High (zero external marketplace tokens stored)",
+        "multi_account_support": "High (assign each SKU strictly to one account per marketplace)",
+        "scalability": "High (pure SaaS CRUD + media storage)",
+        "infrastructure_costs": "Very Low",
+        "commercial_sustainability": "Medium standalone (lower willingness to pay than full API sync), Strong as Phase 1/fallback foundation",
+        "expected_customer_experience": "Moderate (eliminates chaos & duplicate errors, but requires manual upload/updates)"
+      },
+      "verdict": "RECOMMENDED_AS_FALLBACK_AND_CORE_CATALOG_FOUNDATION"
+    }
+  ]
+}
