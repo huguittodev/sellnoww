@@ -97,6 +97,7 @@ export const priceMinorSchema = z
 
 export const listingSchema = z.object({
   id: safeIdSchema,
+  marketplaceListingId: z.string().trim().max(120).optional().default(''),
   originalUrl: wallapopUrlSchema.default(''),
   title: z.string().trim().min(1, 'El título es obligatorio.').max(120, 'Máximo 120 caracteres.'),
   description: z.string().trim().max(4000, 'Máximo 4.000 caracteres.').default(''),
@@ -113,6 +114,7 @@ export const listingSchema = z.object({
 export type Listing = z.infer<typeof listingSchema>;
 
 export const createListingInputSchema = z.object({
+  marketplaceListingId: z.string().trim().max(120).optional().default(''),
   originalUrl: wallapopUrlSchema.optional().default(''),
   title: z.string().trim().min(1, 'El título es obligatorio.').max(120, 'Máximo 120 caracteres.'),
   description: z.string().trim().max(4000, 'Máximo 4.000 caracteres.').optional().default(''),
@@ -127,6 +129,7 @@ export type CreateListingInput = z.input<typeof createListingInputSchema>;
 
 export const updateListingInputSchema = z.object({
   id: safeIdSchema,
+  marketplaceListingId: z.string().trim().max(120).optional(),
   originalUrl: wallapopUrlSchema.optional(),
   title: z.string().trim().min(1, 'El título es obligatorio.').max(120).optional(),
   description: z.string().trim().max(4000).optional(),
@@ -233,6 +236,115 @@ export const openExternalUrlSchema = z.object({
 
 export const clipboardWriteTextInputSchema = z.object({
   text: z.string().max(10_000, 'El texto supera el tamaño máximo permitido para copiar.'),
+});
+
+// Phase 1.3 — Marketplace integration contract & local republication engine
+export const MARKETPLACE_CAPABILITY_KEYS = [
+  'connectionStatus',
+  'capabilityDiscovery',
+  'retrieveListings',
+  'validateSnapshot',
+  'retrievePhotos',
+  'publishListing',
+  'deleteListing',
+  'verifyPublication',
+] as const;
+
+export type MarketplaceCapabilityKey = (typeof MARKETPLACE_CAPABILITY_KEYS)[number];
+
+export const REPUBLICATION_STATES = [
+  'pending',
+  'validating',
+  'snapshot_ready',
+  'awaiting_authorization',
+  'processing',
+  'verifying',
+  'completed',
+  'failed',
+  'manual_review_required',
+] as const;
+
+export const republicationStateSchema = z.enum(REPUBLICATION_STATES);
+export type RepublicationState = z.infer<typeof republicationStateSchema>;
+
+export const ALLOWED_REPUBLICATION_TRANSITIONS: Record<
+  RepublicationState,
+  readonly RepublicationState[]
+> = {
+  pending: ['validating', 'awaiting_authorization', 'failed'],
+  validating: ['snapshot_ready', 'failed'],
+  snapshot_ready: ['processing', 'awaiting_authorization', 'failed'],
+  awaiting_authorization: ['failed'],
+  processing: ['verifying', 'failed', 'manual_review_required'],
+  verifying: ['completed', 'manual_review_required'],
+  completed: [],
+  failed: [],
+  manual_review_required: ['manual_review_required'],
+};
+
+export const listingSnapshotSchema = z.object({
+  listingId: safeIdSchema,
+  marketplaceListingId: z.string().max(120).default(''),
+  originalUrl: wallapopUrlSchema.default(''),
+  title: z.string().min(1).max(120),
+  description: z.string().max(4000),
+  priceMinor: priceMinorSchema,
+  currency: z.literal('EUR'),
+  category: z.string().min(1).max(80),
+  condition: listingConditionSchema,
+  attributes: z.record(z.string().max(60), z.string().max(200)),
+  photos: z.array(listingPhotoSchema).max(MAX_PHOTOS_PER_LISTING),
+  capturedAt: isoTimestampSchema,
+});
+export type ListingSnapshot = z.infer<typeof listingSnapshotSchema>;
+
+export const republicationRunSchema = z.object({
+  id: safeIdSchema,
+  providerId: z.string().min(1).max(64),
+  mode: z.enum(['simulated', 'real']),
+  isSimulated: z.boolean(),
+  listingId: safeIdSchema,
+  listingTitle: z.string().max(120),
+  idempotencyKey: z.string().min(1).max(200),
+  state: republicationStateSchema,
+  stateHistory: z.array(
+    z.object({
+      state: republicationStateSchema,
+      timestamp: isoTimestampSchema,
+      detail: z.string().max(300).optional(),
+    }),
+  ),
+  snapshot: listingSnapshotSchema.nullable().default(null),
+  newMarketplaceListingId: z.string().max(120).nullable().default(null),
+  errorCode: z.string().max(80).nullable().default(null),
+  errorMessage: z.string().max(400).nullable().default(null),
+  manualReviewResolvedAt: isoTimestampSchema.nullable().default(null),
+  manualReviewNote: z.string().max(400).nullable().default(null),
+  startedAt: isoTimestampSchema,
+  verifiedAt: isoTimestampSchema.nullable().default(null),
+  finishedAt: isoTimestampSchema.nullable().default(null),
+  updatedAt: isoTimestampSchema,
+});
+export type RepublicationRun = z.infer<typeof republicationRunSchema>;
+
+export const republicationStoreSchema = z.object({
+  schemaVersion: z.literal(SCHEMA_VERSION),
+  runs: z.array(republicationRunSchema),
+  updatedAt: isoTimestampSchema,
+});
+export type RepublicationStore = z.infer<typeof republicationStoreSchema>;
+
+export const runSimulatedInputSchema = z.object({
+  listingIds: z.array(safeIdSchema).min(1).max(50),
+});
+
+export const attemptRealInputSchema = z.object({
+  listingId: safeIdSchema,
+});
+
+export const resolveManualReviewInputSchema = z.object({
+  runId: safeIdSchema,
+  note: z.string().trim().max(400).optional().default(''),
 });
 
 /**

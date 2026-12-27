@@ -8,12 +8,15 @@ import {
   type IpcMainInvokeEvent,
 } from 'electron';
 import {
+  attemptRealInputSchema,
   clipboardWriteTextInputSchema,
   completePrepInputSchema,
   createListingInputSchema,
   openExternalUrlSchema,
   removePhotoInputSchema,
   reorderPhotosInputSchema,
+  resolveManualReviewInputSchema,
+  runSimulatedInputSchema,
   safeIdSchema,
   setAllSelectedInputSchema,
   toggleSelectionInputSchema,
@@ -21,12 +24,14 @@ import {
   updateSettingsInputSchema,
 } from '@shared/schemas';
 import type { AppSettingsInfo, StorageRecoveryNotice } from '@shared/types';
+import type { MarketplaceProvider } from '../marketplace/contract';
 import { isTrustedIpcSender, validateWallapopExternalUrl } from '../security';
 import type { BackupService } from '../services/backupService';
 import type { HistoryService } from '../services/historyService';
 import type { ListingService } from '../services/listingService';
 import type { LocalLogger } from '../services/logger';
 import type { PhotoService } from '../services/photoService';
+import type { RepublicationEngine } from '../services/republicationEngine';
 import type { SettingsService } from '../services/settingsService';
 import type { AppStoragePaths } from '../storage/paths';
 
@@ -40,6 +45,9 @@ export interface HandlerDependencies {
   historyService: HistoryService;
   settingsService: SettingsService;
   backupService: BackupService;
+  republicationEngine: RepublicationEngine;
+  wallapopProvider: MarketplaceProvider;
+  simulatedProvider: MarketplaceProvider;
   logger: LocalLogger;
   getRecoveryNotices: () => StorageRecoveryNotice[];
 }
@@ -269,6 +277,7 @@ export function registerIpcHandlers(deps: HandlerDependencies): void {
       deps.settingsService.get(),
       deps.listingService.list(),
       deps.historyService.list(),
+      deps.republicationEngine.listRuns(),
     ]);
     deps.logger.info('health', `Health check OK (v${deps.appVersion})`);
     return {
@@ -278,5 +287,36 @@ export function registerIpcHandlers(deps: HandlerDependencies): void {
       dataDir: deps.paths.rootDir,
       checkedAt: new Date().toISOString(),
     };
+  });
+
+  // Marketplace integration boundary & local republication engine
+  handle('republication:getProvidersStatus', async () =>
+    Promise.all([
+      deps.republicationEngine.getProviderStatus(deps.wallapopProvider),
+      deps.republicationEngine.getProviderStatus(deps.simulatedProvider),
+    ]),
+  );
+
+  handle('republication:listRuns', () => deps.republicationEngine.listRuns());
+
+  handle('republication:runSimulated', async (_event, raw) => {
+    const parsed = runSimulatedInputSchema.parse(raw);
+    const results = [];
+    for (const listingId of parsed.listingIds) {
+      results.push(
+        await deps.republicationEngine.executeForListing(listingId, deps.simulatedProvider),
+      );
+    }
+    return results;
+  });
+
+  handle('republication:attemptReal', (_event, raw) => {
+    const parsed = attemptRealInputSchema.parse(raw);
+    return deps.republicationEngine.executeForListing(parsed.listingId, deps.wallapopProvider);
+  });
+
+  handle('republication:resolveManualReview', (_event, raw) => {
+    const parsed = resolveManualReviewInputSchema.parse(raw);
+    return deps.republicationEngine.resolveManualReview(parsed.runId, parsed.note);
   });
 }

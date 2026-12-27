@@ -7,6 +7,7 @@ export interface AppStoragePaths {
   settingsFile: string;
   listingsFile: string;
   historyFile: string;
+  republicationsFile: string;
   photosDir: string;
   backupsDir: string;
   logsDir: string;
@@ -25,6 +26,7 @@ export function buildStoragePaths(rootDir: string): AppStoragePaths {
     settingsFile: path.join(dataDir, 'settings.json'),
     listingsFile: path.join(dataDir, 'listings.json'),
     historyFile: path.join(dataDir, 'history.json'),
+    republicationsFile: path.join(dataDir, 'republications.json'),
     photosDir,
     backupsDir,
     logsDir,

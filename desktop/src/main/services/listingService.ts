@@ -62,6 +62,7 @@ export class ListingService {
     const now = new Date().toISOString();
     const listing: Listing = {
       id: `lst_${crypto.randomUUID().replace(/-/g, '')}`,
+      marketplaceListingId: input.marketplaceListingId ?? '',
       originalUrl: input.originalUrl ?? '',
       title: input.title,
       description: input.description ?? '',
@@ -97,6 +98,9 @@ export class ListingService {
       const prev = current.items[idx];
       const next: Listing = {
         ...prev,
+        ...(input.marketplaceListingId !== undefined
+          ? { marketplaceListingId: input.marketplaceListingId }
+          : {}),
         ...(input.originalUrl !== undefined ? { originalUrl: input.originalUrl } : {}),
         ...(input.title !== undefined ? { title: input.title } : {}),
         ...(input.description !== undefined ? { description: input.description } : {}),

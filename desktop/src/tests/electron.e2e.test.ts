@@ -84,6 +84,7 @@ describe('Sellnoww Desktop — real Electron E2E (renderer -> preload -> main)',
       'history',
       'listings',
       'photos',
+      'republication',
       'settings',
       'shell',
       'system',
@@ -251,11 +252,11 @@ describe('Sellnoww Desktop — real Electron E2E (renderer -> preload -> main)',
     await page.getByRole('button', { name: 'Eliminar local' }).click();
     await page.getByText('Tu catálogo local está vacío').waitFor({ timeout: 5_000 });
 
-    // Restore from backup
-    const imported = await page.evaluate(() => window.sellnoww.backup.import());
-    expect(imported.canceled).toBe(false);
-    expect(imported.listingCount).toBe(1);
-    expect(imported.photoCount).toBe(2);
+    // Restore from backup via the real UI button so React state refreshes too
+    await page.locator('nav button', { hasText: 'Ajustes' }).click();
+    await page.getByRole('button', { name: 'Importar copia de seguridad' }).click();
+    await page.getByRole('button', { name: 'Seleccionar copia' }).click();
+    await page.getByText(/Copia restaurada \(1 anuncios, 2 fotos\)/).waitFor({ timeout: 5_000 });
 
     const afterRestore = await page.evaluate(() => window.sellnoww.listings.list());
     expect(afterRestore).toHaveLength(1);
@@ -300,6 +301,40 @@ describe('Sellnoww Desktop — real Electron E2E (renderer -> preload -> main)',
       () => (globalThis as Record<string, unknown>).__openedUrls as string[],
     );
     expect(openedUrls).toEqual(['https://es.wallapop.com/']);
+    expect(pageErrors).toEqual([]);
+  });
+
+  it('17. blocks unauthorized real Wallapop execution and runs isolated simulation separated from history', async () => {
+    const providers = await page.evaluate(() => window.sellnoww.republication.getProvidersStatus());
+    const realProvider = providers.find((p) => p.mode === 'real');
+    expect(realProvider?.connected).toBe(false);
+    expect(realProvider?.authorized).toBe(false);
+
+    const listings = await page.evaluate(() => window.sellnoww.listings.list());
+    const listingId = listings[0].id;
+
+    // Attempting real execution must fail closed with UNAUTHORIZED
+    const realAttempt = await page.evaluate(
+      (id) => window.sellnoww.republication.attemptReal(id),
+      listingId,
+    );
+    expect(realAttempt.ok).toBe(false);
+    expect(realAttempt.code).toBe('UNAUTHORIZED');
+    expect(realAttempt.run.state).toBe('awaiting_authorization');
+
+    // Run isolated simulated execution via real UI button on Dashboard
+    await page.locator('nav button', { hasText: 'Inicio' }).click();
+    await page.getByRole('heading', { name: 'Inicio' }).waitFor();
+    await page.getByRole('button', { name: 'Probar simulación local' }).click();
+    await page.getByText('Completada (simulada)').waitFor({ timeout: 5_000 });
+
+    const runs = await page.evaluate(() => window.sellnoww.republication.listRuns());
+    expect(runs.some((r) => r.mode === 'simulated' && r.state === 'completed')).toBe(true);
+
+    // Real assisted history remains separated from simulated engine runs
+    await page.locator('nav button', { hasText: 'Historial' }).click();
+    await page.getByText('Actividad real local (preparación asistida y copias)').waitFor();
+    await page.getByText('Ejecuciones del motor de republicación').waitFor();
     expect(pageErrors).toEqual([]);
   });
 });

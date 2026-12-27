@@ -2,6 +2,8 @@ import type {
   CreateListingInput,
   HistoryEntry,
   Listing,
+  MarketplaceCapabilityKey,
+  RepublicationRun,
   SettingsData,
   UpdateListingInput,
   UpdateSettingsInput,
@@ -13,6 +15,10 @@ export type {
   Listing,
   ListingCondition,
   ListingPhoto,
+  ListingSnapshot,
+  MarketplaceCapabilityKey,
+  RepublicationRun,
+  RepublicationState,
   SettingsData,
   UpdateListingInput,
   UpdateSettingsInput,
@@ -60,6 +66,30 @@ export interface RuntimeHealthStatus {
   checkedAt: string;
 }
 
+export interface MarketplaceCapabilityStatus {
+  supported: boolean;
+  authorized: boolean;
+  reason?: string;
+}
+
+export interface MarketplaceProviderStatus {
+  providerId: string;
+  displayName: string;
+  mode: 'simulated' | 'real';
+  isSimulated: boolean;
+  connected: boolean;
+  authorized: boolean;
+  accountTierNote: string;
+  capabilities: Record<MarketplaceCapabilityKey, MarketplaceCapabilityStatus>;
+}
+
+export interface RepublicationExecutionResponse {
+  ok: boolean;
+  run: RepublicationRun;
+  code?: string;
+  message: string;
+}
+
 export interface SellnowwApi {
   listings: {
     list: () => Promise<Listing[]>;
@@ -103,6 +133,13 @@ export interface SellnowwApi {
   };
   system: {
     health: () => Promise<RuntimeHealthStatus>;
+  };
+  republication: {
+    getProvidersStatus: () => Promise<MarketplaceProviderStatus[]>;
+    listRuns: () => Promise<RepublicationRun[]>;
+    runSimulated: (listingIds: string[]) => Promise<RepublicationExecutionResponse[]>;
+    attemptReal: (listingId: string) => Promise<RepublicationExecutionResponse>;
+    resolveManualReview: (runId: string, note?: string) => Promise<RepublicationRun>;
   };
 }
 

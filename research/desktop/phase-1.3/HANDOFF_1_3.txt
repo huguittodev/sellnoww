@@ -1,0 +1,121 @@
+================================================================================
+SELLNOWW — DESKTOP PHASE 1.3: HANDOFF REPORT
+Marketplace Integration Contract & Local Republication Engine
+================================================================================
+Date:                2026-12-27
+Branch:              feat/desktop-mvp
+Base Checkpoint:     f8eca475b7268ecd9a852dd0973a3f86a74db91c (v0.1.1 stable)
+Git Commits/Pushes:  NONE (awaiting founder review)
+App Directory:       desktop/
+Infrastructure Cost: EUR 0/month (100% local, zero cloud services)
+
+--------------------------------------------------------------------------------
+1. IMPLEMENTATION SUMMARY
+--------------------------------------------------------------------------------
+Added a typed, fail-closed marketplace integration boundary and a persistent
+local republication engine inside `desktop/`:
+
+- Shared schemas & types:
+  * Optional backward-compatible `marketplaceListingId` on `Listing`.
+  * Explicit states: `pending`, `validating`, `snapshot_ready`,
+    `awaiting_authorization`, `processing`, `verifying`, `completed`, `failed`,
+    `manual_review_required` with enforced `ALLOWED_REPUBLICATION_TRANSITIONS`.
+  * Persisted store: `userData/data/republications.json` (`schemaVersion: 1`,
+    serialized atomic writes, corruption quarantine).
+- Marketplace contract & providers (`src/main/marketplace/`):
+  * `contract.ts`: 8 required capabilities (`connectionStatus`,
+    `capabilityDiscovery`, `retrieveListings`, `validateSnapshot`,
+    `retrievePhotos`, `publishListing`, `deleteListing`, `verifyPublication`)
+    returning typed `ProviderResult<T>`.
+  * `wallapopBlockedProvider.ts`: fail-closed placeholder for free Wallapop
+    accounts (`connected: false`, `authorized: false`). Zero network calls,
+    zero credential prompts, zero browser automation.
+  * `simulatedProvider.ts`: deterministic in-memory provider with fault
+    injection (`failPublish`, `ambiguousPublish`, `failDelete`, `failVerify`,
+    `unsupportedCapabilities`, `publishDelayMs`).
+- Republication engine (`src/main/services/republicationEngine.ts`):
+  * Synchronous per-listing lock (`activeListingLocks`) acquired before the
+    first `await` to eliminate TOCTOU concurrency races.
+  * Idempotency-key duplicate blocking (`DUPLICATE_EXECUTION`).
+  * Startup interruption recovery (`processing`/`verifying` ->
+    `manual_review_required`; pre-publish states -> `failed`).
+  * Full pre-flight validation of required fields & managed photo SHA-256
+    checksums before any mutation.
+  * Immutable `ListingSnapshot` preserved in run record (never overwrites
+    local customer listing data).
+  * Ambiguous publish or verification failure halts in `manual_review_required`
+    (never blindly retries, never deletes original listing, never marks
+    `completed` without verification).
+  * Original remote listing deleted ONLY after replacement is verified.
+- IPC, preload & minimal UI:
+  * Exposed `window.sellnoww.republication` (`getProvidersStatus`, `listRuns`,
+    `runSimulated`, `attemptReal`, `resolveManualReview`) and added it to the
+    startup runtime health-check namespace list.
+  * Dashboard (`Inicio`): compact `Motor de republicación` panel clearly
+    separating **Preparación asistida** (`Disponible`), **Simulación local**
+    (`Aislada` + `Probar simulación local` button), and **Ejecución real
+    Wallapop** (`Bloqueada`).
+  * History (`Historial`): keeps real customer assisted activity completely
+    separate from simulated engine executions.
+
+--------------------------------------------------------------------------------
+2. MARKETPLACE INTEGRATION AVAILABILITY (GATE REUSED FROM 0.1–0.3)
+--------------------------------------------------------------------------------
+- Free Wallapop accounts: UNSUPPORTED / BLOCKED.
+  * No official public API or OAuth flow exists for free accounts.
+  * Wallapop Connect API requires commercial Wallapop PRO + Aggregator partner
+    onboarding (and has no native bump/renew endpoint; daily delete+recreate is
+    policy-restricted without written Wallapop approval).
+  * Electron/Playwright browser automation, scraping, cookies, passwords, and
+    undocumented endpoints remain strictly prohibited.
+
+--------------------------------------------------------------------------------
+3. READINESS VERDICTS
+--------------------------------------------------------------------------------
+- ENGINE READINESS:           PASS
+  (Contract, engine, snapshots, concurrency/duplicate prevention, interruption
+   recovery, failure/ambiguity safety, simulated workflows, and UI separation
+   all implemented and verified.)
+- REAL MARKETPLACE READINESS: BLOCKED
+  (No authorized free-account Wallapop API integration exists.)
+
+--------------------------------------------------------------------------------
+4. ACTUAL TEST & BUILD RESULTS
+--------------------------------------------------------------------------------
+- `pnpm typecheck`:         PASS (0 errors)
+- `pnpm lint`:              PASS (0 errors, 0 warnings)
+- `pnpm test` (unit):       PASS (5 files, 27/27 tests in 534ms — 16 existing
+                            + 11 new republication engine/provider tests)
+- `pnpm build`:             PASS (renderer 408.65 kB, main 259.63 kB,
+                            preload.cjs 2.91 kB)
+- `pnpm test:e2e` (real     PASS (9 test blocks / 17 flows in 2.59s,
+  Electron under xvfb-run): 0 page errors; includes real UI backup restore,
+                            blocked real Wallapop attempt, UI simulated run,
+                            and history separation)
+
+Bug caught & fixed during validation:
+- Unit test #6 caught a real TOCTOU concurrency race in `executeForListing`:
+  `activeListingLocks.add(listingId)` happened after async reads. Moved lock
+  check & acquisition synchronously before the first `await`.
+
+Existing Windows v0.1.1 portable checkpoint artifact was preserved untouched.
+Real Wallapop listings were never accessed or modified.
+
+--------------------------------------------------------------------------------
+5. REMAINING BLOCKERS & SHORTEST VIABLE NEXT STEP
+--------------------------------------------------------------------------------
+1. Authorized free-account Wallapop automation blocker remains unresolved.
+2. Live Wallapop Connect adapter cannot be implemented unless the customer
+   upgrades to eligible commercial Wallapop PRO, Wallapop approves Connect
+   Aggregator onboarding, and Wallapop confirms scheduled recreation policy.
+3. No commits/pushes made yet — review changes before authorizing a commit to
+   `feat/desktop-mvp` and rebuilding a v0.1.2 Windows package if desired.
+
+Shortest viable next step:
+- Founder reviews Phase 1.3 diff; if continuing on free Wallapop accounts,
+  ship the validated assisted-mode desktop app as the usable product while
+  keeping live execution locked. Only build a real `WallapopConnectProvider`
+  implementing `MarketplaceProvider` if written Wallapop authorization arrives.
+================================================================================
+END OF HANDOFF_1_3.txt
+================================================================================

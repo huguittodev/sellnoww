@@ -5,12 +5,15 @@ import { pathToFileURL } from 'node:url';
 import { BrowserWindow, app, net, protocol, session } from 'electron';
 import type { StorageRecoveryNotice } from '@shared/types';
 import { registerIpcHandlers } from './ipc/registerHandlers';
+import { SimulatedMarketplaceProvider } from './marketplace/simulatedProvider';
+import { WallapopBlockedProvider } from './marketplace/wallapopBlockedProvider';
 import { isTrustedNavigationUrl, resolveSafeManagedPath } from './security';
 import { BackupService } from './services/backupService';
 import { HistoryService } from './services/historyService';
 import { ListingService } from './services/listingService';
 import { LocalLogger } from './services/logger';
 import { PhotoService } from './services/photoService';
+import { RepublicationEngine } from './services/republicationEngine';
 import { SettingsService } from './services/settingsService';
 import { buildStoragePaths, ensureStorageDirs } from './storage/paths';
 
@@ -243,12 +246,22 @@ app.whenReady().then(async () => {
     photoService,
     logger,
   });
+  const wallapopProvider = new WallapopBlockedProvider();
+  const simulatedProvider = new SimulatedMarketplaceProvider();
+  const republicationEngine = new RepublicationEngine({
+    filePath: paths.republicationsFile,
+    listingService,
+    photoService,
+    logger,
+    onRecovery,
+  });
 
-  // Ensure initial JSON files exist cleanly on startup
+  // Ensure initial JSON files exist cleanly and recover any interrupted engine runs
   await Promise.all([
     settingsService.get(),
     listingService.list(),
     historyService.list(),
+    republicationEngine.recoverInterruptedRuns(),
   ]);
 
   // Serve strictly validated local managed photos over sellnoww-media://
@@ -302,6 +315,9 @@ app.whenReady().then(async () => {
     historyService,
     settingsService,
     backupService,
+    republicationEngine,
+    wallapopProvider,
+    simulatedProvider,
     logger,
     getRecoveryNotices: () => [...recoveryNotices],
   });

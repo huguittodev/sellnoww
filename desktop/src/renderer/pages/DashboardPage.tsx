@@ -5,8 +5,10 @@ import {
   ClipboardList,
   Clock,
   ExternalLink,
+  FlaskConical,
   Image as ImageIcon,
   Layers,
+  Lock,
   Plus,
 } from 'lucide-react';
 import {
@@ -14,8 +16,9 @@ import {
   formatMinorUnitsEur,
   type HistoryEntry,
   type Listing,
+  type RepublicationRun,
 } from '@shared/schemas';
-import type { AppSettingsInfo } from '@shared/types';
+import type { AppSettingsInfo, MarketplaceProviderStatus } from '@shared/types';
 import { Button } from '@/components/ui/button';
 import { Badge, Card } from '@/components/ui/primitives';
 import { formatShortDate, getManagedPhotoUrl } from '@/lib/utils';
@@ -24,21 +27,43 @@ interface DashboardPageProps {
   listings: Listing[];
   history: HistoryEntry[];
   settings: AppSettingsInfo | null;
+  providersStatus: MarketplaceProviderStatus[];
+  republicationRuns: RepublicationRun[];
+  simulating: boolean;
   reminderDue: boolean;
   onOpenWallapop: () => Promise<void>;
   onStartPrep: () => void;
+  onRunSimulated: () => Promise<void>;
+  onResolveManualReview: (runId: string) => Promise<void>;
   onNewListing: () => void;
   onGoListings: () => void;
   onGoHistory: () => void;
 }
 
+const RUN_STATE_LABEL: Record<RepublicationRun['state'], { label: string; variant: 'accent' | 'neutral' | 'warning' | 'success' }> = {
+  pending: { label: 'Pendiente', variant: 'neutral' },
+  validating: { label: 'Validando', variant: 'neutral' },
+  snapshot_ready: { label: 'Instantánea lista', variant: 'neutral' },
+  awaiting_authorization: { label: 'Sin autorización', variant: 'warning' },
+  processing: { label: 'Procesando', variant: 'neutral' },
+  verifying: { label: 'Verificando', variant: 'neutral' },
+  completed: { label: 'Completada (simulada)', variant: 'success' },
+  failed: { label: 'Fallida', variant: 'warning' },
+  manual_review_required: { label: 'Revisión manual', variant: 'warning' },
+};
+
 export function DashboardPage({
   listings,
   history,
   settings,
+  providersStatus,
+  republicationRuns,
+  simulating,
   reminderDue,
   onOpenWallapop,
   onStartPrep,
+  onRunSimulated,
+  onResolveManualReview,
   onNewListing,
   onGoListings,
   onGoHistory,
@@ -47,6 +72,11 @@ export function DashboardPage({
   const lastPrep = history.find((h) => h.type === 'assisted_preparation_completed') ?? null;
   const previewListings = (selectedListings.length > 0 ? selectedListings : listings).slice(0, 4);
   const pendingReminderCount = reminderDue ? selectedListings.length : 0;
+  const wallapopStatus = providersStatus.find((p) => p.mode === 'real') ?? null;
+  const pendingReviewRuns = republicationRuns.filter(
+    (r) => r.state === 'manual_review_required' && !r.manualReviewResolvedAt,
+  );
+  const latestRun = republicationRuns[0] ?? null;
 
   return (
     <div className="space-y-6">
@@ -257,6 +287,106 @@ export function DashboardPage({
           </div>
         </Card>
       </section>
+
+      {/* Republication engine status — clearly separating assisted, simulated, and blocked real execution */}
+      <Card className="p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold text-[#f3f5f3]">Motor de republicación</h2>
+            <p className="mt-0.5 text-xs text-[#737b73]">
+              Estado separado entre preparación manual, simulación local aislada y ejecución real.
+            </p>
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={selectedListings.length === 0 || simulating}
+            onClick={() => void onRunSimulated()}
+          >
+            <FlaskConical className="h-3.5 w-3.5 text-[#B9FA58]" />
+            {simulating ? 'Simulando...' : 'Probar simulación local'}
+          </Button>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div className="rounded-lg border border-[#222622] bg-[#121412] p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-[#d9ded9]">Preparación asistida</span>
+              <Badge variant="accent">Disponible</Badge>
+            </div>
+            <p className="mt-1.5 text-[11px] leading-relaxed text-[#737b73]">
+              Flujo manual guiado con copias locales, fotos y apertura en tu navegador.
+            </p>
+          </div>
+
+          <div className="rounded-lg border border-[#222622] bg-[#121412] p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-[#d9ded9]">Simulación local</span>
+              <Badge variant="neutral">Aislada</Badge>
+            </div>
+            <p className="mt-1.5 text-[11px] leading-relaxed text-[#737b73]">
+              Valida instantáneas, SHA-256 y recuperación sin modificar Wallapop real.
+            </p>
+          </div>
+
+          <div className="rounded-lg border border-[#222622] bg-[#121412] p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 text-xs font-medium text-[#d9ded9]">
+                <Lock className="h-3 w-3 text-amber-300" />
+                Ejecución real Wallapop
+              </span>
+              <Badge variant="warning">Bloqueada</Badge>
+            </div>
+            <p className="mt-1.5 text-[11px] leading-relaxed text-[#737b73]">
+              {wallapopStatus?.authorized
+                ? 'Autorización API verificada.'
+                : 'Sin API oficial autorizada para cuentas gratuitas de Wallapop.'}
+            </p>
+          </div>
+        </div>
+
+        {(pendingReviewRuns.length > 0 || latestRun) && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#222622] bg-[#121412] px-3.5 py-2.5 text-xs">
+            {pendingReviewRuns.length > 0 ? (
+              <>
+                <span className="text-amber-200">
+                  {pendingReviewRuns.length} ejecución(es) requieren revisión manual: {pendingReviewRuns[0].listingTitle}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void onResolveManualReview(pendingReviewRuns[0].id)}
+                >
+                  Marcar revisado
+                </Button>
+              </>
+            ) : (
+              latestRun && (
+                <>
+                  <div className="flex flex-wrap items-center gap-2 text-[#98a098]">
+                    <Badge variant={RUN_STATE_LABEL[latestRun.state].variant}>
+                      {latestRun.mode === 'simulated' && latestRun.state === 'completed'
+                        ? 'Completada (simulada)'
+                        : RUN_STATE_LABEL[latestRun.state].label}
+                    </Badge>
+                    <span>{latestRun.listingTitle}</span>
+                    {latestRun.errorMessage && (
+                      <span className="text-[#737b73]">· {latestRun.errorMessage}</span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onGoHistory}
+                    className="text-[11px] text-[#98a098] hover:text-[#B9FA58] cursor-pointer"
+                  >
+                    Ver detalle →
+                  </button>
+                </>
+              )
+            )}
+          </div>
+        )}
+      </Card>
     </div>
   );
 }

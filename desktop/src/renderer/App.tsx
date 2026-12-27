@@ -1,7 +1,11 @@
 import { AlertCircle, CheckCircle2, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { HistoryEntry, Listing } from '@shared/schemas';
-import type { AppSettingsInfo, StorageRecoveryNotice } from '@shared/types';
+import type { HistoryEntry, Listing, RepublicationRun } from '@shared/schemas';
+import type {
+  AppSettingsInfo,
+  MarketplaceProviderStatus,
+  StorageRecoveryNotice,
+} from '@shared/types';
 import { Sidebar, type NavPage } from '@/components/Sidebar';
 import { Button } from '@/components/ui/button';
 import { AssistedPrepModal } from '@/features/AssistedPrepModal';
@@ -27,6 +31,7 @@ const REQUIRED_NAMESPACES = [
   'clipboard',
   'shell',
   'system',
+  'republication',
 ] as const;
 
 function inspectBridge(): { ok: true } | { ok: false; detail: string } {
@@ -54,6 +59,9 @@ export function App() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [settings, setSettings] = useState<AppSettingsInfo | null>(null);
+  const [providersStatus, setProvidersStatus] = useState<MarketplaceProviderStatus[]>([]);
+  const [republicationRuns, setRepublicationRuns] = useState<RepublicationRun[]>([]);
+  const [simulating, setSimulating] = useState(false);
   const [recoveryNotices, setRecoveryNotices] = useState<StorageRecoveryNotice[]>([]);
   const [loading, setLoading] = useState(true);
   const [startupError, setStartupError] = useState<string | null>(null);
@@ -74,16 +82,21 @@ export function App() {
 
   const refreshAll = useCallback(async () => {
     try {
-      const [nextListings, nextHistory, nextSettings, notices] = await Promise.all([
-        window.sellnoww.listings.list(),
-        window.sellnoww.history.list(),
-        window.sellnoww.settings.get(),
-        window.sellnoww.settings.getRecoveryNotices(),
-      ]);
+      const [nextListings, nextHistory, nextSettings, notices, nextProviders, nextRuns] =
+        await Promise.all([
+          window.sellnoww.listings.list(),
+          window.sellnoww.history.list(),
+          window.sellnoww.settings.get(),
+          window.sellnoww.settings.getRecoveryNotices(),
+          window.sellnoww.republication.getProvidersStatus(),
+          window.sellnoww.republication.listRuns(),
+        ]);
       setListings(nextListings);
       setHistory(nextHistory);
       setSettings(nextSettings);
       setRecoveryNotices(notices);
+      setProvidersStatus(nextProviders);
+      setRepublicationRuns(nextRuns);
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Error al cargar los datos locales.', 'error');
     } finally {
@@ -107,18 +120,23 @@ export function App() {
         if (!health.ok || !health.storageReady) {
           throw new Error('El almacenamiento local no está disponible.');
         }
-        const [nextListings, nextHistory, nextSettings, notices] = await Promise.all([
-          window.sellnoww.listings.list(),
-          window.sellnoww.history.list(),
-          window.sellnoww.settings.get(),
-          window.sellnoww.settings.getRecoveryNotices(),
-        ]);
+        const [nextListings, nextHistory, nextSettings, notices, nextProviders, nextRuns] =
+          await Promise.all([
+            window.sellnoww.listings.list(),
+            window.sellnoww.history.list(),
+            window.sellnoww.settings.get(),
+            window.sellnoww.settings.getRecoveryNotices(),
+            window.sellnoww.republication.getProvidersStatus(),
+            window.sellnoww.republication.listRuns(),
+          ]);
         if (!active) return;
         setStartupError(null);
         setListings(nextListings);
         setHistory(nextHistory);
         setSettings(nextSettings);
         setRecoveryNotices(notices);
+        setProvidersStatus(nextProviders);
+        setRepublicationRuns(nextRuns);
       } catch (err) {
         if (active) {
           setStartupError(
@@ -252,6 +270,40 @@ export function App() {
     }
   };
 
+  const handleRunSimulatedRepublication = async () => {
+    const ids = selectedListings.map((l) => l.id);
+    if (ids.length === 0) return;
+    setSimulating(true);
+    try {
+      const results = await window.sellnoww.republication.runSimulated(ids);
+      const nextRuns = await window.sellnoww.republication.listRuns();
+      setRepublicationRuns(nextRuns);
+      const completed = results.filter((r) => r.ok).length;
+      const failed = results.length - completed;
+      if (failed === 0) {
+        notify(`Simulación local completada (${completed} anuncio(s)). Wallapop real no fue modificado.`, 'success');
+      } else {
+        const firstReason = results.find((r) => !r.ok)?.message ?? 'Revisa el historial.';
+        notify(`Simulación: ${completed} OK, ${failed} bloqueada(s)/fallida(s). ${firstReason}`, 'error');
+      }
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'No se pudo ejecutar la simulación local.', 'error');
+    } finally {
+      setSimulating(false);
+    }
+  };
+
+  const handleResolveManualReview = async (runId: string) => {
+    try {
+      await window.sellnoww.republication.resolveManualReview(runId, 'Revisado desde el panel local');
+      const nextRuns = await window.sellnoww.republication.listRuns();
+      setRepublicationRuns(nextRuns);
+      notify('Revisión manual registrada.', 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'No se pudo registrar la revisión.', 'error');
+    }
+  };
+
   if (startupError) {
     return (
       <div className="flex h-screen w-screen items-center justify-center bg-[#101110] p-6 text-[#f3f5f3]">
@@ -314,9 +366,14 @@ export function App() {
               listings={listings}
               history={history}
               settings={settings}
+              providersStatus={providersStatus}
+              republicationRuns={republicationRuns}
+              simulating={simulating}
               reminderDue={reminderDue}
               onOpenWallapop={() => handleOpenWallapop()}
               onStartPrep={() => setPrepOpen(true)}
+              onRunSimulated={handleRunSimulatedRepublication}
+              onResolveManualReview={handleResolveManualReview}
               onNewListing={() => {
                 setEditingListing(null);
                 setFormOpen(true);
@@ -341,7 +398,11 @@ export function App() {
               onStartPrep={() => setPrepOpen(true)}
             />
           ) : activePage === 'historial' ? (
-            <HistoryPage entries={history} />
+            <HistoryPage
+              entries={history}
+              republicationRuns={republicationRuns}
+              onResolveManualReview={handleResolveManualReview}
+            />
           ) : (
             <SettingsPage
               key={settings?.updatedAt ?? 'loading'}

@@ -53,6 +53,16 @@ const api: SellnowwApi = {
   system: {
     health: () => ipcRenderer.invoke('system:health'),
   },
+  republication: {
+    getProvidersStatus: () => ipcRenderer.invoke('republication:getProvidersStatus'),
+    listRuns: () => ipcRenderer.invoke('republication:listRuns'),
+    runSimulated: (listingIds) =>
+      ipcRenderer.invoke('republication:runSimulated', { listingIds }),
+    attemptReal: (listingId) =>
+      ipcRenderer.invoke('republication:attemptReal', { listingId }),
+    resolveManualReview: (runId, note) =>
+      ipcRenderer.invoke('republication:resolveManualReview', { runId, note }),
+  },
 };
 
 contextBridge.exposeInMainWorld('sellnoww', api);
