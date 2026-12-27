@@ -1,457 +1,509 @@
-import { AlertCircle, CheckCircle2, RefreshCw } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { HistoryEntry, Listing, RepublicationRun } from '@shared/schemas';
-import type {
-  AppSettingsInfo,
-  MarketplaceProviderStatus,
-  StorageRecoveryNotice,
-} from '@shared/types';
-import { Sidebar, type NavPage } from '@/components/Sidebar';
+import { useEffect, useState } from 'react';
+import {
+  AlertTriangle,
+  Ban,
+  CheckCircle2,
+  Loader2,
+  LogIn,
+  RefreshCw,
+  RotateCcw,
+  ShieldAlert,
+  XCircle,
+} from 'lucide-react';
+import type { RuntimeHealthStatus, WorkflowSnapshot } from '@shared/types';
 import { Button } from '@/components/ui/button';
-import { AssistedPrepModal } from '@/features/AssistedPrepModal';
-import { ListingFormModal } from '@/features/ListingFormModal';
-import { getTodayLocalIsoDate, isReminderDueNow } from '@/lib/utils';
-import { DashboardPage } from '@/pages/DashboardPage';
-import { HistoryPage } from '@/pages/HistoryPage';
-import { ListingsPage } from '@/pages/ListingsPage';
-import { SettingsPage } from '@/pages/SettingsPage';
 
-interface ToastState {
-  id: number;
-  message: string;
-  tone: 'success' | 'error';
+const FALLBACK_VERSION = '0.1.1';
+
+function isBridgeAvailable(): boolean {
+  const api = window.sellnoww as Partial<typeof window.sellnoww> | undefined;
+  return Boolean(
+    api &&
+      typeof api.system?.health === 'function' &&
+      typeof api.workflow?.getState === 'function' &&
+      typeof api.workflow?.connect === 'function' &&
+      typeof api.workflow?.startBatch === 'function' &&
+      typeof api.workflow?.cancelBatch === 'function' &&
+      typeof api.workflow?.reset === 'function' &&
+      typeof api.workflow?.onStateChanged === 'function',
+  );
 }
 
-const REQUIRED_NAMESPACES = [
-  'listings',
-  'photos',
-  'settings',
-  'history',
-  'backup',
-  'clipboard',
-  'shell',
-  'system',
-  'republication',
-] as const;
+function getStatusDotClass(snapshot: WorkflowSnapshot): string {
+  switch (snapshot.state) {
+    case 'connected':
+    case 'ready':
+      return 'bg-[#B9FA58] shadow-[0_0_8px_rgba(185,250,88,0.5)]';
+    case 'connection_pending':
+      return 'bg-amber-300 animate-pulse';
+    case 'integration_unavailable':
+      return 'bg-amber-400';
+    default:
+      return 'bg-[#697069]';
+  }
+}
 
-function inspectBridge(): { ok: true } | { ok: false; detail: string } {
-  const bridge = (window as unknown as { sellnoww?: Record<string, unknown> }).sellnoww;
-  if (!bridge || typeof bridge !== 'object') {
-    return {
-      ok: false,
-      detail: 'El puente IPC (window.sellnoww) no se cargó en el proceso de interfaz.',
-    };
+function getStatusCardBorder(snapshot: WorkflowSnapshot): string {
+  switch (snapshot.state) {
+    case 'connected':
+    case 'ready':
+      return 'border-[#B9FA58]/30 bg-[#161a15]';
+    case 'integration_unavailable':
+      return 'border-amber-500/25 bg-[#1b1913]';
+    default:
+      return 'border-[#252925] bg-[#161816]';
   }
-  const missing = REQUIRED_NAMESPACES.filter(
-    (ns) => !bridge[ns] || typeof bridge[ns] !== 'object',
-  );
-  if (missing.length > 0) {
-    return {
-      ok: false,
-      detail: `Faltan módulos requeridos en el puente IPC: ${missing.join(', ')}.`,
-    };
-  }
-  return { ok: true };
 }
 
 export function App() {
-  const [activePage, setActivePage] = useState<NavPage>('inicio');
-  const [listings, setListings] = useState<Listing[]>([]);
-  const [history, setHistory] = useState<HistoryEntry[]>([]);
-  const [settings, setSettings] = useState<AppSettingsInfo | null>(null);
-  const [providersStatus, setProvidersStatus] = useState<MarketplaceProviderStatus[]>([]);
-  const [republicationRuns, setRepublicationRuns] = useState<RepublicationRun[]>([]);
-  const [simulating, setSimulating] = useState(false);
-  const [recoveryNotices, setRecoveryNotices] = useState<StorageRecoveryNotice[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [startupError, setStartupError] = useState<string | null>(null);
-  const [retryToken, setRetryToken] = useState(0);
-
-  const [formOpen, setFormOpen] = useState(false);
-  const [editingListing, setEditingListing] = useState<Listing | null>(null);
-  const [prepOpen, setPrepOpen] = useState(false);
-  const [toast, setToast] = useState<ToastState | null>(null);
-
-  const notify = useCallback((message: string, tone: 'success' | 'error' = 'success') => {
-    const id = Date.now();
-    setToast({ id, message, tone });
-    setTimeout(() => {
-      setToast((prev) => (prev?.id === id ? null : prev));
-    }, 3200);
-  }, []);
-
-  const refreshAll = useCallback(async () => {
-    try {
-      const [nextListings, nextHistory, nextSettings, notices, nextProviders, nextRuns] =
-        await Promise.all([
-          window.sellnoww.listings.list(),
-          window.sellnoww.history.list(),
-          window.sellnoww.settings.get(),
-          window.sellnoww.settings.getRecoveryNotices(),
-          window.sellnoww.republication.getProvidersStatus(),
-          window.sellnoww.republication.listRuns(),
-        ]);
-      setListings(nextListings);
-      setHistory(nextHistory);
-      setSettings(nextSettings);
-      setRecoveryNotices(notices);
-      setProvidersStatus(nextProviders);
-      setRepublicationRuns(nextRuns);
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'Error al cargar los datos locales.', 'error');
-    } finally {
-      setLoading(false);
-    }
-  }, [notify]);
+  const [bootError, setBootError] = useState<string | null>(null);
+  const [health, setHealth] = useState<RuntimeHealthStatus | null>(null);
+  const [snapshot, setSnapshot] = useState<WorkflowSnapshot | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [busyAction, setBusyAction] = useState<'connect' | 'start' | 'cancel' | 'reset' | null>(
+    null,
+  );
 
   useEffect(() => {
     let active = true;
-    void (async () => {
-      const check = inspectBridge();
-      if (!check.ok) {
+    let unsubscribe: (() => void) | null = null;
+
+    async function boot() {
+      if (!isBridgeAvailable()) {
         if (active) {
-          setStartupError(check.detail);
-          setLoading(false);
+          setBootError(
+            'El puente de comunicación con el proceso principal no está disponible. Reinstala o reinicia la aplicación.',
+          );
         }
         return;
       }
+
       try {
-        const health = await window.sellnoww.system.health();
-        if (!health.ok || !health.storageReady) {
-          throw new Error('El almacenamiento local no está disponible.');
+        unsubscribe = window.sellnoww.workflow.onStateChanged((next) => {
+          if (active) {
+            setSnapshot(next);
+          }
+        });
+
+        const [healthRes, stateRes] = await Promise.all([
+          window.sellnoww.system.health(),
+          window.sellnoww.workflow.getState(),
+        ]);
+
+        if (!healthRes.ok || !healthRes.storageReady) {
+          if (active) {
+            setBootError('El almacenamiento local no está listo para iniciar Sellnoww.');
+          }
+          return;
         }
-        const [nextListings, nextHistory, nextSettings, notices, nextProviders, nextRuns] =
-          await Promise.all([
-            window.sellnoww.listings.list(),
-            window.sellnoww.history.list(),
-            window.sellnoww.settings.get(),
-            window.sellnoww.settings.getRecoveryNotices(),
-            window.sellnoww.republication.getProvidersStatus(),
-            window.sellnoww.republication.listRuns(),
-          ]);
-        if (!active) return;
-        setStartupError(null);
-        setListings(nextListings);
-        setHistory(nextHistory);
-        setSettings(nextSettings);
-        setRecoveryNotices(notices);
-        setProvidersStatus(nextProviders);
-        setRepublicationRuns(nextRuns);
+
+        if (active) {
+          setHealth(healthRes);
+          setSnapshot(stateRes);
+        }
       } catch (err) {
         if (active) {
-          setStartupError(
-            err instanceof Error ? err.message : 'Error al verificar el estado interno de Sellnoww.',
+          setBootError(
+            err instanceof Error
+              ? err.message
+              : 'No se pudo inicializar el estado interno de Sellnoww.',
           );
         }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
       }
-    })();
+    }
+
+    void boot();
+
     return () => {
       active = false;
+      unsubscribe?.();
     };
-  }, [retryToken]);
-
-  const selectedListings = useMemo(
-    () => listings.filter((item) => item.selected),
-    [listings],
-  );
-
-  const reminderDue = useMemo(() => {
-    if (!settings?.remindersEnabled || selectedListings.length === 0) return false;
-    const today = getTodayLocalIsoDate();
-    if (settings.lastReminderDate === today) return false;
-    return isReminderDueNow(settings.reminderTime);
-  }, [settings, selectedListings.length]);
-
-  const upsertLocalListing = useCallback((saved: Listing) => {
-    setListings((prev) => {
-      const exists = prev.some((item) => item.id === saved.id);
-      const next = exists
-        ? prev.map((item) => (item.id === saved.id ? saved : item))
-        : [saved, ...prev];
-      return [...next].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-    });
   }, []);
 
-  const handleOpenWallapop = async (url?: string) => {
-    try {
-      await window.sellnoww.shell.openWallapop(url);
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'No se pudo abrir Wallapop.', 'error');
-    }
-  };
+  const appVersion = health?.appVersion ?? FALLBACK_VERSION;
 
-  const handleToggleSelected = async (id: string, selected: boolean) => {
+  const handleConnect = async () => {
+    setActionError(null);
+    setBusyAction('connect');
     try {
-      const updated = await window.sellnoww.listings.toggleSelected(id, selected);
-      upsertLocalListing(updated);
+      const next = await window.sellnoww.workflow.connect();
+      setSnapshot(next);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'No se pudo actualizar la selección.', 'error');
-    }
-  };
-
-  const handleSetAllSelected = async (selected: boolean) => {
-    try {
-      const updated = await window.sellnoww.listings.setAllSelected(selected);
-      setListings(updated);
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'No se pudo actualizar la selección.', 'error');
-    }
-  };
-
-  const handleDeleteLocal = async (id: string) => {
-    try {
-      await window.sellnoww.listings.delete(id);
-      setListings((prev) => prev.filter((item) => item.id !== id));
-      notify('Anuncio local eliminado.', 'success');
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'No se pudo eliminar el anuncio local.', 'error');
-    }
-  };
-
-  const handleCompletePrep = async (listingId: string) => {
-    try {
-      const entry = await window.sellnoww.history.completeAssistedPreparation(listingId);
-      setHistory((prev) => [entry, ...prev]);
-      const nextSettings = await window.sellnoww.settings.get();
-      setSettings(nextSettings);
-      notify('Preparación asistida registrada en el historial.', 'success');
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'No se pudo registrar la preparación.', 'error');
-    }
-  };
-
-  const handleUpdateSettings = async (input: {
-    reminderTime?: string;
-    remindersEnabled?: boolean;
-  }) => {
-    try {
-      const next = await window.sellnoww.settings.update(input);
-      setSettings(next);
-      notify('Ajustes guardados.', 'success');
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'No se pudieron guardar los ajustes.', 'error');
-    }
-  };
-
-  const handleOpenDataFolder = async () => {
-    try {
-      await window.sellnoww.settings.openDataFolder();
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'No se pudo abrir la carpeta de datos.', 'error');
-    }
-  };
-
-  const handleExportBackup = async () => {
-    try {
-      const res = await window.sellnoww.settings.exportBackup();
-      if (!res.canceled) {
-        const nextHistory = await window.sellnoww.history.list();
-        setHistory(nextHistory);
-        notify(`Copia exportada (${res.listingCount ?? 0} anuncios, ${res.photoCount ?? 0} fotos).`, 'success');
-      }
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'Error al exportar la copia.', 'error');
-    }
-  };
-
-  const handleImportBackup = async () => {
-    try {
-      const res = await window.sellnoww.settings.importBackup();
-      if (!res.canceled) {
-        await refreshAll();
-        notify(`Copia restaurada (${res.listingCount ?? 0} anuncios, ${res.photoCount ?? 0} fotos).`, 'success');
-      }
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'La copia de seguridad no es válida.', 'error');
-    }
-  };
-
-  const handleRunSimulatedRepublication = async () => {
-    const ids = selectedListings.map((l) => l.id);
-    if (ids.length === 0) return;
-    setSimulating(true);
-    try {
-      const results = await window.sellnoww.republication.runSimulated(ids);
-      const nextRuns = await window.sellnoww.republication.listRuns();
-      setRepublicationRuns(nextRuns);
-      const completed = results.filter((r) => r.ok).length;
-      const failed = results.length - completed;
-      if (failed === 0) {
-        notify(`Simulación local completada (${completed} anuncio(s)). Wallapop real no fue modificado.`, 'success');
-      } else {
-        const firstReason = results.find((r) => !r.ok)?.message ?? 'Revisa el historial.';
-        notify(`Simulación: ${completed} OK, ${failed} bloqueada(s)/fallida(s). ${firstReason}`, 'error');
-      }
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'No se pudo ejecutar la simulación local.', 'error');
+      setActionError(
+        err instanceof Error ? err.message : 'No se pudo iniciar sesión en Wallapop.',
+      );
     } finally {
-      setSimulating(false);
+      setBusyAction(null);
     }
   };
 
-  const handleResolveManualReview = async (runId: string) => {
+  const handleStartBatch = async () => {
+    setActionError(null);
+    setBusyAction('start');
     try {
-      await window.sellnoww.republication.resolveManualReview(runId, 'Revisado desde el panel local');
-      const nextRuns = await window.sellnoww.republication.listRuns();
-      setRepublicationRuns(nextRuns);
-      notify('Revisión manual registrada.', 'success');
+      const next = await window.sellnoww.workflow.startBatch();
+      setSnapshot(next);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'No se pudo registrar la revisión.', 'error');
+      setActionError(
+        err instanceof Error ? err.message : 'No se pudo iniciar la republicación.',
+      );
+    } finally {
+      setBusyAction(null);
     }
   };
 
-  if (startupError) {
+  const handleCancelBatch = async () => {
+    setActionError(null);
+    setBusyAction('cancel');
+    try {
+      const next = await window.sellnoww.workflow.cancelBatch();
+      setSnapshot(next);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'No se pudo cancelar la ejecución.');
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleReset = async () => {
+    setActionError(null);
+    setBusyAction('reset');
+    try {
+      const next = await window.sellnoww.workflow.reset();
+      setSnapshot(next);
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : 'No se pudo volver a la pantalla inicial.',
+      );
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  if (bootError) {
     return (
-      <div className="flex h-screen w-screen items-center justify-center bg-[#101110] p-6 text-[#f3f5f3]">
-        <div className="w-full max-w-lg rounded-xl border border-red-500/30 bg-[#161816] p-6">
-          <div className="mb-3 flex items-center gap-2.5 text-red-300">
-            <AlertCircle className="h-5 w-5 shrink-0" />
-            <h1 className="text-base font-semibold">No se pudo iniciar Sellnoww correctamente</h1>
+      <div className="flex h-screen flex-col bg-[#101110] text-[#f3f5f3]">
+        <header className="flex h-14 shrink-0 items-center justify-between border-b border-[#252925] px-6">
+          <div className="text-[19px] font-bold tracking-tight">
+            sellnoww<span className="text-[#B9FA58]">.</span>
           </div>
-          <p className="text-sm leading-relaxed text-[#b4bcb4]">
-            La comunicación segura entre la interfaz y el proceso principal falló. Por seguridad, no se ejecutó ninguna acción.
-          </p>
-          <div className="mt-4 rounded-lg border border-[#252925] bg-[#121412] px-3.5 py-2.5 font-mono text-xs text-red-200">
-            {startupError}
+          <span className="rounded-full border border-[#252925] bg-[#161816] px-2.5 py-0.5 text-[11px] font-medium text-[#98a098] tabular-nums">
+            v{appVersion}
+          </span>
+        </header>
+        <main className="flex flex-1 items-center justify-center p-6">
+          <div className="w-full max-w-md rounded-2xl border border-[#522727] bg-[#1a1313] p-6 text-center">
+            <ShieldAlert className="mx-auto mb-3 h-9 w-9 text-[#fca5a5]" />
+            <h1 className="text-lg font-semibold text-[#f3f5f3]">Error de inicio</h1>
+            <p className="mt-2 text-sm leading-relaxed text-[#d4a5a5]">{bootError}</p>
           </div>
-          <p className="mt-3 text-xs text-[#737b73]">
-            Revisa el archivo de registro local (<code className="text-[#b4bcb4]">logs/sellnoww.log</code>) en la carpeta de datos de la aplicación o reinstala el paquete v0.1.1.
-          </p>
-          <div className="mt-5 flex justify-end">
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => {
-                setLoading(true);
-                setStartupError(null);
-                setRetryToken((t) => t + 1);
-              }}
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Reintentar
-            </Button>
-          </div>
-        </div>
+        </main>
       </div>
     );
   }
 
-  return (
-    <div className="flex h-screen w-screen overflow-hidden bg-[#101110] text-[#f3f5f3]">
-      <Sidebar
-        activePage={activePage}
-        onNavigate={setActivePage}
-        selectedCount={selectedListings.length}
-        reminderDue={reminderDue}
-      />
+  if (!snapshot) {
+    return (
+      <div className="flex h-screen flex-col bg-[#101110] text-[#f3f5f3]">
+        <header className="flex h-14 shrink-0 items-center justify-between border-b border-[#252925] px-6">
+          <div className="text-[19px] font-bold tracking-tight">
+            sellnoww<span className="text-[#B9FA58]">.</span>
+          </div>
+          <span className="rounded-full border border-[#252925] bg-[#161816] px-2.5 py-0.5 text-[11px] font-medium text-[#98a098] tabular-nums">
+            v{appVersion}
+          </span>
+        </header>
+        <main className="flex flex-1 items-center justify-center p-6">
+          <Loader2 className="h-6 w-6 animate-spin text-[#B9FA58]" aria-label="Cargando" />
+        </main>
+      </div>
+    );
+  }
 
-      <main className="flex-1 overflow-y-auto px-7 py-6">
-        <div className="mx-auto max-w-5xl">
-          {recoveryNotices.length > 0 && (
-            <div className="mb-5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
-              Se detectó y recuperó un archivo local dañado ({recoveryNotices.map((n) => n.store).join(', ')}). El archivo anterior se conservó como copia de seguridad en la carpeta de datos.
+  const isExecuting = snapshot.state === 'executing' || snapshot.state === 'cancelling';
+  const isResultState =
+    snapshot.state === 'completed' ||
+    snapshot.state === 'completed_with_errors' ||
+    snapshot.state === 'cancelled' ||
+    snapshot.state === 'manual_review_required';
+  const isConnected = snapshot.connection.connected && snapshot.connection.authorized;
+  const isConnecting =
+    snapshot.state === 'connection_pending' || (busyAction === 'connect' && !isConnected);
+  const visibleError = actionError ?? snapshot.errorMessage;
+
+  return (
+    <div className="flex h-screen min-h-0 flex-col bg-[#101110] text-[#f3f5f3]">
+      <header className="flex h-14 shrink-0 items-center justify-between border-b border-[#252925] px-6">
+        <div className="text-[19px] font-bold tracking-tight select-none">
+          sellnoww<span className="text-[#B9FA58]">.</span>
+        </div>
+        <span
+          data-testid="app-version"
+          className="rounded-full border border-[#252925] bg-[#161816] px-2.5 py-0.5 text-[11px] font-medium text-[#98a098] tabular-nums"
+        >
+          v{appVersion}
+        </span>
+      </header>
+
+      <main className="flex flex-1 items-center justify-center overflow-y-auto px-6 py-8">
+        <div className="w-full max-w-[400px]">
+          {!isExecuting && !isResultState && (
+            <div className="space-y-6">
+              <div className="space-y-2 text-center">
+                <h1 className="text-[28px] leading-tight font-bold tracking-tight text-[#f3f5f3]">
+                  Republica tus anuncios
+                </h1>
+                <p className="text-[15px] text-[#98a098]">
+                  Todos tus anuncios en un solo clic.
+                </p>
+              </div>
+
+              {snapshot.interruptedRecoveryCount > 0 && snapshot.recoveryNoticeText && (
+                <div
+                  data-testid="recovery-notice"
+                  className="flex items-start gap-2.5 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3.5 py-3 text-xs leading-relaxed text-amber-200"
+                >
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+                  <span>{snapshot.recoveryNoticeText}</span>
+                </div>
+              )}
+
+              <section
+                data-testid="connection-status-card"
+                data-workflow-state={snapshot.state}
+                className={`rounded-2xl border p-4 transition-colors ${getStatusCardBorder(snapshot)}`}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${getStatusDotClass(snapshot)}`} />
+                    <span className="text-xs font-medium tracking-wide text-[#98a098] uppercase">
+                      Wallapop
+                    </span>
+                  </div>
+                  <span
+                    data-testid="connection-status-label"
+                    className={`text-xs font-semibold ${
+                      isConnected
+                        ? 'text-[#B9FA58]'
+                        : snapshot.state === 'integration_unavailable'
+                          ? 'text-amber-300'
+                          : 'text-[#d4dad4]'
+                    }`}
+                  >
+                    {snapshot.connection.statusLabel}
+                  </span>
+                </div>
+                <p
+                  data-testid="connection-status-detail"
+                  className="mt-2.5 text-sm leading-relaxed text-[#b4bcb4]"
+                >
+                  {snapshot.connection.detail}
+                </p>
+              </section>
+
+              {visibleError && (
+                <div
+                  role="alert"
+                  data-testid="workflow-error"
+                  className="flex items-start gap-2.5 rounded-xl border border-[#522727] bg-[#221515] px-3.5 py-3 text-xs leading-relaxed text-[#fca5a5]"
+                >
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#fca5a5]" />
+                  <span>{visibleError}</span>
+                </div>
+              )}
+
+              <div className="flex flex-col gap-3">
+                <Button
+                  data-testid="connect-btn"
+                  variant={isConnected ? 'secondary' : 'outline'}
+                  size="lg"
+                  className="h-11 w-full justify-center text-sm font-medium"
+                  disabled={!snapshot.canConnect || isConnecting || busyAction === 'start'}
+                  onClick={() => void handleConnect()}
+                >
+                  {isConnecting ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <LogIn className="h-4 w-4" />
+                  )}
+                  {isConnecting ? 'Conectando...' : 'Iniciar sesión en Wallapop'}
+                </Button>
+
+                <Button
+                  data-testid="republish-btn"
+                  variant="primary"
+                  size="lg"
+                  className="h-12 w-full justify-center text-[15px] font-semibold"
+                  disabled={!snapshot.canExecute || isConnecting || busyAction === 'start'}
+                  onClick={() => void handleStartBatch()}
+                >
+                  <RefreshCw className="h-4 w-4" />
+                  Republicar todos los anuncios
+                </Button>
+              </div>
             </div>
           )}
 
-          {loading ? (
-            <div className="flex h-[60vh] items-center justify-center text-sm text-[#737b73]">
-              Cargando datos locales...
+          {isExecuting && snapshot.progress && (
+            <div data-testid="execution-view" className="space-y-6">
+              <div className="space-y-2 text-center">
+                <h1 className="text-2xl font-bold tracking-tight text-[#f3f5f3]">
+                  {snapshot.state === 'cancelling'
+                    ? 'Cancelando ejecución...'
+                    : 'Republicando anuncios'}
+                </h1>
+                <p className="text-sm text-[#98a098]">
+                  Mantén esta ventana abierta hasta que finalice el proceso.
+                </p>
+              </div>
+
+              <section className="space-y-4 rounded-2xl border border-[#252925] bg-[#161816] p-5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span
+                    data-testid="progress-counter"
+                    className="text-sm font-semibold text-[#f3f5f3] tabular-nums"
+                  >
+                    {snapshot.progress.completedListings} de {snapshot.progress.totalListings} completados
+                  </span>
+                  <span className="text-xs font-semibold text-[#B9FA58] tabular-nums">
+                    {snapshot.progress.percentage}%
+                  </span>
+                </div>
+
+                <div
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={snapshot.progress.percentage}
+                  className="h-2.5 w-full overflow-hidden rounded-full bg-[#252925]"
+                >
+                  <div
+                    className="h-full rounded-full bg-[#B9FA58] transition-all duration-300"
+                    style={{ width: `${snapshot.progress.percentage}%` }}
+                  />
+                </div>
+
+                <div className="space-y-1.5 rounded-xl border border-[#252925] bg-[#121412] p-3.5">
+                  <div className="text-[11px] font-medium tracking-wide text-[#697069] uppercase">
+                    Anuncio actual
+                  </div>
+                  <div
+                    data-testid="current-listing-title"
+                    className="truncate text-sm font-medium text-[#f3f5f3]"
+                  >
+                    {snapshot.progress.currentListingTitle ?? 'Preparando lista de anuncios...'}
+                  </div>
+                  <div
+                    data-testid="current-operation"
+                    className="text-xs leading-relaxed text-[#98a098]"
+                  >
+                    {snapshot.progress.currentOperation}
+                  </div>
+                </div>
+              </section>
+
+              <Button
+                data-testid="cancel-btn"
+                variant="danger"
+                size="lg"
+                className="h-11 w-full justify-center"
+                disabled={!snapshot.canCancel || snapshot.state === 'cancelling' || busyAction === 'cancel'}
+                onClick={() => void handleCancelBatch()}
+              >
+                {snapshot.state === 'cancelling' ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Ban className="h-4 w-4" />
+                )}
+                {snapshot.state === 'cancelling' ? 'Cancelando...' : 'Cancelar'}
+              </Button>
             </div>
-          ) : activePage === 'inicio' ? (
-            <DashboardPage
-              listings={listings}
-              history={history}
-              settings={settings}
-              providersStatus={providersStatus}
-              republicationRuns={republicationRuns}
-              simulating={simulating}
-              reminderDue={reminderDue}
-              onOpenWallapop={() => handleOpenWallapop()}
-              onStartPrep={() => setPrepOpen(true)}
-              onRunSimulated={handleRunSimulatedRepublication}
-              onResolveManualReview={handleResolveManualReview}
-              onNewListing={() => {
-                setEditingListing(null);
-                setFormOpen(true);
-              }}
-              onGoListings={() => setActivePage('anuncios')}
-              onGoHistory={() => setActivePage('historial')}
-            />
-          ) : activePage === 'anuncios' ? (
-            <ListingsPage
-              listings={listings}
-              onNewListing={() => {
-                setEditingListing(null);
-                setFormOpen(true);
-              }}
-              onEditListing={(listing) => {
-                setEditingListing(listing);
-                setFormOpen(true);
-              }}
-              onToggleSelected={handleToggleSelected}
-              onSetAllSelected={handleSetAllSelected}
-              onDeleteLocal={handleDeleteLocal}
-              onStartPrep={() => setPrepOpen(true)}
-            />
-          ) : activePage === 'historial' ? (
-            <HistoryPage
-              entries={history}
-              republicationRuns={republicationRuns}
-              onResolveManualReview={handleResolveManualReview}
-            />
-          ) : (
-            <SettingsPage
-              key={settings?.updatedAt ?? 'loading'}
-              settings={settings}
-              onUpdateSettings={handleUpdateSettings}
-              onOpenDataFolder={handleOpenDataFolder}
-              onExportBackup={handleExportBackup}
-              onImportBackup={handleImportBackup}
-            />
+          )}
+
+          {isResultState && snapshot.result && (
+            <div data-testid="result-view" data-outcome={snapshot.result.outcome} className="space-y-6">
+              <div className="space-y-2.5 text-center">
+                {snapshot.result.outcome === 'completed' && (
+                  <CheckCircle2 className="mx-auto h-11 w-11 text-[#B9FA58]" />
+                )}
+                {snapshot.result.outcome === 'manual_review_required' && (
+                  <AlertTriangle className="mx-auto h-11 w-11 text-amber-300" />
+                )}
+                {snapshot.result.outcome === 'completed_with_errors' && (
+                  <XCircle className="mx-auto h-11 w-11 text-[#fca5a5]" />
+                )}
+                {snapshot.result.outcome === 'cancelled' && (
+                  <Ban className="mx-auto h-11 w-11 text-[#98a098]" />
+                )}
+
+                <h1 data-testid="result-title" className="text-2xl font-bold tracking-tight text-[#f3f5f3]">
+                  {snapshot.result.title}
+                </h1>
+                <p data-testid="result-summary" className="text-sm leading-relaxed text-[#98a098]">
+                  {snapshot.result.summary}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-xl border border-[#252925] bg-[#161816] p-4">
+                  <div className="text-xs text-[#98a098]">Completados</div>
+                  <div
+                    data-testid="metric-completed"
+                    className="mt-1 text-2xl font-bold text-[#B9FA58] tabular-nums"
+                  >
+                    {snapshot.result.completedListings}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-[#252925] bg-[#161816] p-4">
+                  <div className="text-xs text-[#98a098]">Fallidos</div>
+                  <div
+                    data-testid="metric-failed"
+                    className={`mt-1 text-2xl font-bold tabular-nums ${
+                      snapshot.result.failedListings > 0 ? 'text-[#fca5a5]' : 'text-[#f3f5f3]'
+                    }`}
+                  >
+                    {snapshot.result.failedListings}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-[#252925] bg-[#161816] p-4">
+                  <div className="text-xs text-[#98a098]">Revisión manual</div>
+                  <div
+                    data-testid="metric-manual-review"
+                    className={`mt-1 text-2xl font-bold tabular-nums ${
+                      snapshot.result.manualReviewRequired > 0
+                        ? 'text-amber-300'
+                        : 'text-[#f3f5f3]'
+                    }`}
+                  >
+                    {snapshot.result.manualReviewRequired}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-[#252925] bg-[#161816] p-4">
+                  <div className="text-xs text-[#98a098]">Sin procesar</div>
+                  <div
+                    data-testid="metric-unprocessed"
+                    className="mt-1 text-2xl font-bold text-[#d4dad4] tabular-nums"
+                  >
+                    {snapshot.result.cancelledOrUnprocessed}
+                  </div>
+                </div>
+              </div>
+
+              <Button
+                data-testid="reset-btn"
+                variant="secondary"
+                size="lg"
+                className="h-11 w-full justify-center"
+                disabled={busyAction !== null}
+                onClick={() => void handleReset()}
+              >
+                <RotateCcw className="h-4 w-4" />
+                Volver al inicio
+              </Button>
+            </div>
           )}
         </div>
       </main>
-
-      <ListingFormModal
-        key={formOpen ? (editingListing?.id ?? 'new') : 'closed'}
-        open={formOpen}
-        editingListing={editingListing}
-        onClose={() => setFormOpen(false)}
-        onSaved={upsertLocalListing}
-        onNotify={notify}
-      />
-
-      <AssistedPrepModal
-        key={prepOpen ? 'prep-open' : 'prep-closed'}
-        open={prepOpen}
-        listings={selectedListings}
-        onClose={() => setPrepOpen(false)}
-        onCompleted={handleCompletePrep}
-        onOpenWallapop={handleOpenWallapop}
-        onNotify={notify}
-      />
-
-      {toast && (
-        <div
-          className={`fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-lg border px-3.5 py-2.5 text-xs font-medium shadow-xl ${
-            toast.tone === 'error'
-              ? 'border-red-500/35 bg-[#231414] text-red-200'
-              : 'border-[#B9FA58]/30 bg-[#171b15] text-[#e7f7cc]'
-          }`}
-          role="status"
-        >
-          {toast.tone === 'error' ? (
-            <AlertCircle className="h-4 w-4 shrink-0 text-red-300" />
-          ) : (
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#B9FA58]" />
-          )}
-          {toast.message}
-        </div>
-      )}
     </div>
   );
 }

@@ -1,0 +1,142 @@
+================================================================================
+SELLNOWW — DESKTOP PHASE 1.5: HANDOFF REPORT
+Local Playwright Browser Automation Engine (Controlled Fixture)
+================================================================================
+Date:                2026-12-27
+Branch:              feat/desktop-mvp
+HEAD:                7fc2ed8d65f4449b53fd776a9aac85a1628e1880 (untouched)
+App Version:         0.1.1 (NOT incremented)
+Git Commits/Pushes:  NONE (awaiting founder review)
+Infrastructure Cost: EUR 0/month (100% local)
+
+--------------------------------------------------------------------------------
+1. IMPLEMENTATION SUMMARY
+--------------------------------------------------------------------------------
+Implemented a minimal, reusable Playwright browser automation foundation inside
+`desktop/src/main/automation/` and validated it against an isolated loopback
+test fixture (`127.0.0.1:0`):
+
+- Controlled fixture (`desktop/src/main/automation/fixtureServer.ts`):
+  * Pure `node:http` ephemeral loopback server ("Mercado de Pruebas Local").
+  * Generic Spanish UI with synthetic login state, 5 synthetic listings (2 valid
+    PNG photos each), detail pages, two-step delete confirmation, real
+    `multipart/form-data` multi-photo publication form with HTTP 400 validation,
+    confirmation page, and fault injection (`failPublish`, `ambiguousPublish`
+    HTTP 504, `failDelete`, `failVerify`, `loggedOut`, `publishDelayMs`).
+  * Zero Wallapop branding, selectors, endpoints, or public deployment.
+- Browser automation service (`desktop/src/main/automation/browserService.ts`):
+  * Reuses existing `playwright-core` (`1.66.1`) — zero new dependencies added.
+  * Lifecycle, startup timing, PID tracking, allowed-origin navigation guard,
+    explicit timeouts, cancellation flag, structured errors, and idempotent
+    shutdown verifying zero lingering browser processes.
+- Fixture browser provider (`desktop/src/main/automation/fixtureBrowserProvider.ts`):
+  * Implements existing `MarketplaceProvider` (`src/main/marketplace/contract.ts`).
+  * Strictly enforces loopback-only (`127.0.0.1` / `localhost`).
+  * Performs real Chromium-driven discovery, detail scraping, photo download
+    with SHA-256 verification, form fill, `<input type="file" multiple>` upload,
+    post-publish reload verification, and two-step deletion confirmation.
+- Engine & batch runner:
+  * Extended `republicationEngine.ts` with optional `sequence`:
+    `publish_then_delete` (default) or `delete_then_publish` (tested strictly
+    inside the controlled fixture; halts in `manual_review_required` if post-
+    delete publish fails or is ambiguous).
+  * Added `batchExecutionService.ts`: single-flight lock rejecting concurrent
+    batches, sequential execution of discovered listings reusing
+    `RepublicationEngine`, safe mid-batch cancellation, progress & metrics
+    reporting (`browserStartupMs`, `totalDurationMs`, `peakRssBytes`).
+- Minimal dev-only IPC & UI:
+  * Added typed `window.sellnoww.automation` (`getBatchStatus`,
+    `runControlledTestBatch`, `cancelBatch`) — zero raw Playwright APIs exposed
+    to renderer; existing Electron security settings untouched.
+  * Added one compact dev-only control (`Probar lote navegador (aislado)`)
+    inside the Dashboard `Motor de republicación` card. Runs strictly against
+    an ephemeral `127.0.0.1` fixture and temp folder isolated from customer data.
+  * `WallapopBlockedProvider` remains active and locked.
+
+--------------------------------------------------------------------------------
+2. BROWSER RUNTIME DECISION
+--------------------------------------------------------------------------------
+- Package: Existing `playwright-core` (`1.66.1`), externalized in
+  `vite.main.config.ts` (zero extra npm dependencies, zero extra downloads).
+- Executable resolution strategy (`resolveBrowserLaunchOptions`):
+  1. Optional `SELLNOWW_BROWSER_PATH` override.
+  2. Windows: preinstalled Microsoft Edge (`channel: 'msedge'`) -> Google Chrome
+     (`channel: 'chrome'`) -> Playwright default Chromium (0 MB installer bloat).
+  3. Linux/macOS: Playwright default -> existing `~/.cache/ms-playwright/
+     chromium-*` cache (reused local `chromium-1255` with zero download) ->
+     system `chromium` / `google-chrome`.
+
+--------------------------------------------------------------------------------
+3. ACTUAL AUTOMATED TEST RESULTS
+--------------------------------------------------------------------------------
+- `pnpm typecheck`:        PASS (0 errors)
+- `pnpm lint`:             PASS (0 errors, 0 warnings)
+- `pnpm test` (unit):      PASS (5 files, 27/27 tests in 3.16s max suite time)
+- `pnpm build`:            PASS (renderer 410.34 kB, main 304.54 kB,
+                           preload.cjs 3.18 kB)
+- `pnpm test:e2e` (real    PASS (9/9 test blocks / 17 flows in Electron under
+  Electron, xvfb-run):     `xvfb-run`, verified before 1-line `originalUrl: ''`
+                           change in `batchExecutionService.ts` — unchanged code
+                           path for Electron E2E tests)
+- `pnpm test:automation`   PASS (9 test blocks / ALL 18 required scenarios in
+  (real Chromium + local   10.41s; zero lingering Chromium processes)
+  127.0.0.1 fixture):
+
+Covered real-browser scenarios (all PASS):
+ 1. Browser startup & shutdown + PID exit verified
+ 2. Synthetic 5-listing discovery
+ 3. Complete listing data retrieval (title, desc, price, category, cond, attrs)
+ 4. Multi-photo download, SHA-256 verification & `<input type="file" multiple>` upload
+ 5. Form validation error handling (HTTP 400)
+ 6. Successful publication via real form POST
+ 7. Post-publication verification via browser reload (title, price, photo SHA-256)
+ 8. Safe two-step deletion in fixture (both `publish_then_delete` AND `delete_then_publish`)
+ 9. Sequential 5-listing batch execution end-to-end
+10. Duplicate execution prevention (`DUPLICATE_EXECUTION`)
+11. Concurrent batch rejection (`CONCURRENT_BATCH_EXECUTION`)
+12. Real publication failure (HTTP 500, original preserved)
+13. Real ambiguous response (HTTP 504 -> `manual_review_required`, no retry/delete)
+14. Corrupted managed photo rejection before publish
+15. Mid-batch cancellation & clean browser shutdown
+16. Real mid-publish browser crash interruption (`SIGKILL` while POST in flight)
+17. Restart & interruption recovery (`processing` -> `manual_review_required`)
+18. Clean resource disposal (0 lingering browser processes)
+
+--------------------------------------------------------------------------------
+4. FIVE-LISTING BATCH PERFORMANCE MEASUREMENTS (REAL CHROMIUM, WSL LINUX)
+--------------------------------------------------------------------------------
+- Browser startup time:       134 ms (range observed across runs: 107–188 ms)
+- Total 5-listing batch time: 2,508 ms (~2.5 s; 1st cold run 10.66 s)
+- Peak Node/runner RSS:       214.57 MiB
+- Completed:                  5/5 (0 failed, 0 manual review, 0 remaining)
+- Post-run browser state:     Closed (`isRunning() === false`)
+- Lingering Chromium procs:   0
+
+Note: Localhost fixture timing excludes real-world internet latency, CDN photo
+uploads, and anti-bot challenges; do not extrapolate directly to external sites.
+
+--------------------------------------------------------------------------------
+5. PRESERVATION & REMAINING LIMITATIONS
+--------------------------------------------------------------------------------
+- Preserved `v0.1.1` Windows package untouched:
+  `desktop/out/make/zip/win32/x64/Sellnoww-win32-x64-0.1.1.zip`
+  SHA-256: `00f2bf9fc59d29fcb7bafa98a55ca7419277ab5c26ca235daf470b887397d27c`
+- App version unchanged (`0.1.1`). No new packages built.
+- Python foundation, prior research, and GCP resources untouched.
+- Limitations:
+  * Controlled fixture items store `originalUrl: ''` locally because
+    `wallapopUrlSchema` intentionally keeps strict HTTPS `wallapop.com` validation.
+  * Native Windows runtime test of `msedge`/`chrome` launch strategy is pending.
+  * Real Wallapop free-account automation remains unauthorized and blocked.
+
+--------------------------------------------------------------------------------
+6. READINESS VERDICTS
+--------------------------------------------------------------------------------
+- BROWSER AUTOMATION READINESS (controlled fixture): PASS
+- REAL MARKETPLACE READINESS (Wallapop free account): BLOCKED
+- PHASE 1.6 READINESS (two-button UI simplification): READY (for local
+  simplified UX shell while keeping real Wallapop execution locked unless
+  explicit marketplace authorization is established)
+================================================================================
+END OF HANDOFF_1_5.txt
+================================================================================

@@ -1,13 +1,13 @@
 # Sellnoww Desktop
 
-Lightweight local desktop application for managing Wallapop listings, preserving original photographs, and preparing assisted manual republications without cloud infrastructure or marketplace credentials.
+Minimal, single-screen local desktop utility for republishing Wallapop listings in one click, with persistent internal listing snapshots, managed photographs, interruption recovery, and a Playwright-based browser automation engine.
 
-> **Important:** Sellnoww Desktop provides **assisted republication preparation**, **not** automatic Wallapop republication. It does not connect to free Wallapop accounts, does not collect passwords, cookies, or session tokens, and never publishes or deletes listings on Wallapop automatically.
+> **Important:** Authorized integration for **free Wallapop accounts** remains **BLOCKED**. In production builds, Sellnoww Desktop keeps real marketplace login and automatic execution disabled, displays an honest `"Integración no disponible"` status, and never collects passwords, cookies, or session tokens. Full browser-driven republication is currently verified only against an isolated loopback (`127.0.0.1`) controlled test fixture.
 
 ## Supported Operating Systems
 
-- **Windows 10 / 11 (x64)** — primary target (native acceptance validated by founder on v0.1.1).
-- **Linux (x64)** — supported for development, automated E2E tests (`xvfb-run`), and smoke testing.
+- **Windows 10 / 11 (x64)** — primary target (previous v0.1.1 dashboard foundation validated 9/9 by founder; Phase 1.6 minimal one-click interface pending native Windows acceptance).
+- **Linux (x64)** — supported for development, automated unit/E2E/browser tests (`xvfb-run`), and packaged runtime validation.
 
 ## Development
 
@@ -23,18 +23,22 @@ pnpm dev                                # start the app in development mode
 ## Validation & Build
 
 ```bash
-pnpm typecheck    # TypeScript strict check (tsc --noEmit)
-pnpm lint         # ESLint check
-pnpm test         # Unit tests (Vitest, isolated temp directories)
-pnpm test:e2e     # Real Electron E2E tests (Playwright; on headless Linux use: xvfb-run -a pnpm test:e2e)
-pnpm build        # Production Vite builds (renderer, main, preload)
+pnpm typecheck        # TypeScript strict check (tsc --noEmit)
+pnpm lint             # ESLint check
+pnpm test             # Unit tests (Vitest, isolated temp directories)
+pnpm test:e2e         # Real Electron E2E tests (on headless Linux: env -u ELECTRON_RUN_AS_NODE xvfb-run -a pnpm test:e2e)
+pnpm test:automation  # Real Chromium browser automation tests against loopback 127.0.0.1 fixture
+pnpm build            # Production Vite builds (renderer, main, preload)
 ```
 
-## Windows Packaging
+## Packaging
+
+- `playwright-core` is bundled as a runtime dependency inside the packaged app via Electron Forge's `hooks.packageAfterCopy` hook (zero external runtime npm dependencies).
+- On Windows, browser discovery prefers preinstalled Microsoft Edge (`msedge`) or Google Chrome (`chrome`) to avoid shipping a bundled browser binary.
 
 ```bash
-# Unpackaged Windows x64 directory (out/Sellnoww-win32-x64/sellnoww.exe)
-pnpm exec electron-forge package --platform=win32 --arch=x64
+# Package current platform (e.g. out/Sellnoww-linux-x64/)
+pnpm package
 
 # Portable Windows x64 ZIP (out/make/zip/win32/x64/Sellnoww-win32-x64-0.1.1.zip)
 pnpm exec electron-forge make --platform=win32 --arch=x64 --targets=@electron-forge/maker-zip
@@ -43,33 +47,19 @@ pnpm exec electron-forge make --platform=win32 --arch=x64 --targets=@electron-fo
 pnpm make:win
 ```
 
-> **Note on code signing:** Packages are currently **unsigned** (no code-signing certificate configured). Windows SmartScreen may display an unrecognized-app warning when running on a new PC. Generated build outputs (`out/`, `.vite/`, `node_modules/`) are excluded from Git.
+> **Code signing:** Packages are currently unsigned. Windows SmartScreen may show a warning on a new PC. Build outputs (`out/`, `.vite/`, `node_modules/`) are excluded from Git.
 
 ## Local Application Data
 
-All data stays strictly on the user's machine under Electron's `userData` directory:
+Stored strictly on the user's machine under Electron's `userData` directory (`%APPDATA%\Sellnoww\` on Windows, `~/.config/Sellnoww/` on Linux):
 
-- **Windows:** `%APPDATA%\Sellnoww\`
-- **Linux:** `~/.config/Sellnoww/`
-
-Structure:
-
-```text
-Sellnoww/
-  data/       # settings.json, listings.json, history.json (schemaVersion: 1, atomic writes)
-  photos/     # managed local copies of imported listing photos (SHA-256 verified)
-  backups/    # default export folder for local backups
-  logs/       # local sanitized operational log (sellnoww.log)
-```
-
-## Backup & Restore
-
-- **Export:** Open **Ajustes → Exportar copia de seguridad** to save a self-contained JSON archive containing settings, listings, history, and base64-encoded photographs with SHA-256 checksums.
-- **Restore:** Open **Ajustes → Importar copia de seguridad**, confirm the prompt, and select a previously exported archive. Every photo checksum and schema field is verified before replacing existing local data.
+- `data/` — atomic versioned JSON stores (`settings.json`, `listings.json`, `history.json`, `republications.json`).
+- `photos/` — managed local copies of listing photographs (SHA-256 verified).
+- `backups/` — default export folder for local backups.
+- `logs/` — sanitized local operational log (`sellnoww.log`).
 
 ## Current Limitations
 
-- **No automatic Wallapop integration:** Official API automation for free Wallapop accounts remains unavailable; listings must be reviewed, deleted, and published manually in the browser.
-- **In-app reminders only:** Daily reminders fire only while Sellnoww Desktop is open (no Windows Task Scheduler or background service).
-- **Unsigned Windows binaries:** Squirrel `.exe` installer generation requires native Windows (`pnpm make:win`) and is unsigned.
-- **Temporary branded icon:** Uses a procedural `s.` icon for v0.1.1.
+- **Real Wallapop integration BLOCKED:** Free-account authorized API/OAuth integration is unavailable; production builds fail closed.
+- **Native Windows Phase 1.6 pending:** Automated validation ran on WSL Linux; native Windows execution of the Phase 1.6 build has not yet been tested by the founder.
+- **Unsigned Windows binaries:** No code-signing certificate is configured.

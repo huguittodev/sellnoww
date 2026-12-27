@@ -1,12 +1,8 @@
 import type {
-  CreateListingInput,
-  HistoryEntry,
   Listing,
   MarketplaceCapabilityKey,
   RepublicationRun,
   SettingsData,
-  UpdateListingInput,
-  UpdateSettingsInput,
 } from '../schemas';
 
 export type {
@@ -62,6 +58,9 @@ export interface RuntimeHealthStatus {
   ok: boolean;
   appVersion: string;
   storageReady: boolean;
+  playwrightReady: boolean;
+  browserStrategy: string;
+  isPackaged: boolean;
   dataDir: string;
   checkedAt: string;
 }
@@ -90,56 +89,101 @@ export interface RepublicationExecutionResponse {
   message: string;
 }
 
+export interface ControlledBatchSummary {
+  batchId: string;
+  status: 'idle' | 'running' | 'completed' | 'cancelled' | 'failed';
+  isControlledTest: boolean;
+  totalListings: number;
+  completedListings: number;
+  failedListings: number;
+  manualReviewRequired: number;
+  remainingListings: number;
+  currentListingTitle: string | null;
+  currentOperation: string;
+  startedAt: string;
+  finishedAt: string | null;
+  browserStartupMs: number;
+  totalDurationMs: number;
+  peakRssBytes: number;
+}
+
+export type WorkflowState =
+  | 'disconnected'
+  | 'connection_pending'
+  | 'connected'
+  | 'ready'
+  | 'executing'
+  | 'cancelling'
+  | 'completed'
+  | 'completed_with_errors'
+  | 'cancelled'
+  | 'manual_review_required'
+  | 'integration_unavailable';
+
+export interface WorkflowConnectionInfo {
+  statusLabel: string;
+  detail: string;
+  connected: boolean;
+  authorized: boolean;
+  eligibleListingsCount: number | null;
+  accountTierNote: string | null;
+}
+
+export interface WorkflowProgress {
+  currentListingTitle: string | null;
+  currentOperation: string;
+  completedListings: number;
+  failedListings: number;
+  manualReviewRequired: number;
+  remainingListings: number;
+  totalListings: number;
+  percentage: number;
+}
+
+export interface WorkflowFinalResult {
+  outcome: 'completed' | 'completed_with_errors' | 'cancelled' | 'manual_review_required';
+  title: string;
+  summary: string;
+  totalListings: number;
+  completedListings: number;
+  failedListings: number;
+  manualReviewRequired: number;
+  cancelledOrUnprocessed: number;
+  durationMs: number;
+  finishedAt: string;
+}
+
+export interface WorkflowSnapshot {
+  state: WorkflowState;
+  isControlledTestMode: boolean;
+  canConnect: boolean;
+  canExecute: boolean;
+  canCancel: boolean;
+  canReset: boolean;
+  connection: WorkflowConnectionInfo;
+  progress: WorkflowProgress | null;
+  result: WorkflowFinalResult | null;
+  errorCode: string | null;
+  errorMessage: string | null;
+  interruptedRecoveryCount: number;
+  recoveryNoticeText: string | null;
+  updatedAt: string;
+}
+
 export interface SellnowwApi {
-  listings: {
-    list: () => Promise<Listing[]>;
-    create: (input: CreateListingInput) => Promise<Listing>;
-    update: (input: UpdateListingInput) => Promise<Listing>;
-    delete: (id: string) => Promise<{ deleted: boolean }>;
-    toggleSelected: (id: string, selected: boolean) => Promise<Listing>;
-    setAllSelected: (selected: boolean) => Promise<Listing[]>;
-    addPhotos: (listingId: string) => Promise<PhotoActionResult>;
-    reorderPhotos: (listingId: string, orderedPhotoIds: string[]) => Promise<Listing>;
-    removePhoto: (listingId: string, photoId: string) => Promise<Listing>;
-    openPhotoFolder: (listingId: string) => Promise<{ opened: boolean }>;
-  };
-  photos: {
-    add: (listingId: string) => Promise<PhotoActionResult>;
-    reorder: (listingId: string, orderedPhotoIds: string[]) => Promise<Listing>;
-    remove: (listingId: string, photoId: string) => Promise<Listing>;
-    openFolder: (listingId: string) => Promise<{ opened: boolean }>;
-  };
-  history: {
-    list: () => Promise<HistoryEntry[]>;
-    completeAssistedPreparation: (listingId: string, notes?: string) => Promise<HistoryEntry>;
-  };
-  settings: {
-    get: () => Promise<AppSettingsInfo>;
-    update: (input: UpdateSettingsInput) => Promise<AppSettingsInfo>;
-    openDataFolder: () => Promise<{ opened: boolean }>;
-    exportBackup: () => Promise<BackupResult>;
-    importBackup: () => Promise<ImportBackupResult>;
-    getRecoveryNotices: () => Promise<StorageRecoveryNotice[]>;
-  };
-  backup: {
-    export: () => Promise<BackupResult>;
-    import: () => Promise<ImportBackupResult>;
-  };
-  clipboard: {
-    writeText: (text: string) => Promise<{ copied: boolean }>;
-  };
-  shell: {
-    openWallapop: (url?: string) => Promise<{ opened: boolean; url: string }>;
-  };
   system: {
     health: () => Promise<RuntimeHealthStatus>;
   };
-  republication: {
-    getProvidersStatus: () => Promise<MarketplaceProviderStatus[]>;
-    listRuns: () => Promise<RepublicationRun[]>;
-    runSimulated: (listingIds: string[]) => Promise<RepublicationExecutionResponse[]>;
-    attemptReal: (listingId: string) => Promise<RepublicationExecutionResponse>;
-    resolveManualReview: (runId: string, note?: string) => Promise<RepublicationRun>;
+  workflow: {
+    getState: () => Promise<WorkflowSnapshot>;
+    connect: () => Promise<WorkflowSnapshot>;
+    startBatch: () => Promise<WorkflowSnapshot>;
+    cancelBatch: () => Promise<WorkflowSnapshot>;
+    reset: () => Promise<WorkflowSnapshot>;
+    onStateChanged: (listener: (snapshot: WorkflowSnapshot) => void) => () => void;
+  };
+  shell: {
+    openWallapop: (url?: string) => Promise<{ opened: boolean; url: string }>;
   };
 }
 

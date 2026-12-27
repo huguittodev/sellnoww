@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { FuseV1Options, FuseVersion } from '@electron/fuses';
 import { MakerSquirrel } from '@electron-forge/maker-squirrel';
 import { MakerZIP } from '@electron-forge/maker-zip';
@@ -14,11 +16,22 @@ const config = {
     asar: true,
   },
   rebuildConfig: {},
+  hooks: {
+    packageAfterCopy: async (_forgeConfig: unknown, buildPath: string) => {
+      const src = path.resolve(__dirname, 'node_modules', 'playwright-core');
+      if (!fs.existsSync(src)) {
+        throw new Error(`playwright-core not found at ${src}`);
+      }
+      const dest = path.join(buildPath, 'node_modules', 'playwright-core');
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.cpSync(src, dest, { recursive: true });
+    },
+  },
   makers: [
     new MakerSquirrel({
       name: 'sellnoww',
       authors: 'Sellnoww',
-      description: 'Sellnoww Desktop — Gestión local y preparación asistida de anuncios',
+      description: 'Sellnoww Desktop — Utilidad local para republicación de anuncios',
       setupExe: 'Sellnoww-0.1.1-Setup.exe',
       setupIcon: './assets/icon.ico',
     }),

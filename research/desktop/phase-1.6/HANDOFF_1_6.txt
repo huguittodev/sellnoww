@@ -1,0 +1,80 @@
+SELLNOWW DESKTOP — PHASE 1.5 & 1.6 COMBINED HANDOFF
+==================================================
+
+Date: 2026-12-27
+Branch: feat/desktop-mvp
+Base HEAD: 7fc2ed8d65f4449b53fd776a9aac85a1628e1880
+Application version: 0.1.1 (unchanged)
+Stable Windows v0.1.1 ZIP: desktop/out/make/zip/win32/x64/Sellnoww-win32-x64-0.1.1.zip
+Stable Windows v0.1.1 SHA-256: 00f2bf9fc59d29fcb7bafa98a55ca7419277ab5c26ca235daf470b887397d27c (preserved untouched)
+
+1. COMBINED SCOPE (PHASE 1.5 + PHASE 1.6)
+-------------------------------------------
+- Phase 1.5: Playwright-based local browser automation foundation (`desktop/src/main/automation/`), controlled loopback-only (`127.0.0.1`) 5-listing test fixture, `FixtureBrowserProvider`, `BatchExecutionService`, and `republicationEngine.ts` sequence support (`publish_then_delete` / `delete_then_publish`).
+- Phase 1.6:
+  - Minimal single-screen Spanish utility UI (`desktop/src/renderer/App.tsx`): `#101110` background, `#B9FA58` accent, compact window (`540x640`, min `460x540`), header (`sellnoww.` + `v0.1.1`), `"Republica tus anuncios"`, `"Todos tus anuncios en un solo clic."`, Wallapop connection status card, `"Iniciar sesión en Wallapop"`, `"Republicar todos los anuncios"`, live execution view with progress bar & `"Cancelar"`, 2x2 result summary with `"Volver al inicio"`, and startup health-check error screen.
+  - Removed 8 obsolete presentation files (`Sidebar.tsx`, `ConfirmDialog.tsx`, `AssistedPrepModal.tsx`, `ListingFormModal.tsx`, `DashboardPage.tsx`, `HistoryPage.tsx`, `ListingsPage.tsx`, `SettingsPage.tsx`) while preserving all internal backend services (`listingService`, `photoService`, `historyService`, `settingsService`, `backupService`, `republicationEngine`, `batchExecutionService`, `browserService`, `wallapopBlockedProvider`, `simulatedProvider`).
+  - Updated `desktop/README.md` to reflect the simplified desktop utility, validation commands, packaging, and current blockers.
+
+2. WORKFLOW STATE MODEL & DEV/PROD ISOLATION
+--------------------------------------------
+Authoritative state machine implemented in `desktop/src/main/services/workflowService.ts`:
+- Explicit states: `disconnected`, `connection_pending`, `connected`, `ready`, `executing`, `cancelling`, `completed`, `completed_with_errors`, `cancelled`, `manual_review_required`, `integration_unavailable`.
+- Strict isolation:
+  - `isControlledTestModeEnabled()` returns `false` unconditionally when `app.isPackaged === true`, even if `SELLNOWW_ENABLE_CONTROLLED_TEST=1` is set.
+  - `desktop/src/main/ipc/registerHandlers.ts` enforces `FORBIDDEN_IN_PRODUCTION` on legacy/dev/CRUD/simulation IPC channels even if invoked directly in production builds.
+  - `desktop/src/preload/index.ts` exposes ONLY `window.sellnoww = { shell, system, workflow }` with zero raw Playwright or arbitrary browser controls.
+  - Production builds bind only `WallapopBlockedProvider` (fail-closed): clicking `"Iniciar sesión en Wallapop"` transitions honestly to `integration_unavailable` and keeps execution disabled.
+- Fixes discovered and resolved during E2E validation:
+  - Unpackaged `app.getVersion()` returned Electron version (`45.8.2`); resolved `desktop/package.json` version (`0.1.1`) when unpackaged.
+  - Eliminated microtask race where `republish-btn` stayed disabled briefly while `busyAction === 'connect'` cleared after `workflow:stateChanged` emitted `ready`.
+  - Fixed cancellation races in `batchExecutionService.ts` by checking `cancelRequested` after `launch()`, `retrieveListings()`, `onBeforeItem()`, `retrieveDetailedListing()`, and `executeForListing()`.
+
+3. PACKAGED PLAYWRIGHT RUNTIME VERIFICATION
+-------------------------------------------
+- Moved `playwright-core` (`^1.66.1`, 0 runtime npm dependencies) from `devDependencies` to `dependencies` in `desktop/package.json` and updated `desktop/pnpm-lock.yaml`.
+- Added Electron Forge `hooks.packageAfterCopy` in `desktop/forge.config.ts` to copy `node_modules/playwright-core` into the packaged app while keeping Electron Fuses intact (`RunAsNode: false`, `EnableCookieEncryption: true`, `EnableNodeOptionsEnvironmentVariable: false`, `EnableNodeCliInspectArguments: false`, `EnableEmbeddedAsarIntegrityValidation: true`, `OnlyLoadAppFromAsar: true`).
+- `browserService.ts` now throws explicit `BROWSER_NOT_FOUND:` errors when `SELLNOWW_BROWSER_PATH` is missing or Chromium/Edge/Chrome cannot launch, and exposes `checkPlaywrightRuntime()`.
+- Linux x64 package validation (`pnpm package` -> `desktop/out/Sellnoww-linux-x64/`, leaving `desktop/out/make/zip/win32/x64/Sellnoww-win32-x64-0.1.1.zip` untouched):
+  - `app.asar` verified to contain `.vite/build/main.js`, `.vite/build/preload.cjs`, `node_modules/playwright-core/index.js`, and `node_modules/playwright-core/package.json` (154 `playwright-core` entries).
+  - Direct packaged smoke execution (`env -u ELECTRON_RUN_AS_NODE SELLNOWW_ENABLE_CONTROLLED_TEST=1 xvfb-run -a timeout 4s ./desktop/out/Sellnoww-linux-x64/sellnoww --no-sandbox`) logged:
+    - `Iniciando Sellnoww Desktop v0.1.1`
+    - `Cargando preload: .../resources/app.asar/.vite/build/preload.cjs`
+    - `Health check OK (v0.1.1, packaged=true, pw=true/playwright_cache)`
+    - Initialized isolated `data/{history,listings,republications,settings}.json`.
+  - Note: Playwright `electron.launch()` against the packaged binary is blocked by `EnableNodeCliInspectArguments: false` Fuse (`--inspect=0`), confirming Fuse hardening works as intended.
+
+4. VISUAL ACCEPTANCE SCREENSHOTS (LOCAL ONLY — EXCLUDED FROM GIT)
+-----------------------------------------------------------------
+Captured under `research/desktop/phase-1.6/screenshots/` and visually inspected:
+- `01-disconnected.png`: clean `sellnoww.` / `v0.1.1` header, honest `"No conectado"` state, `"Republicar todos los anuncios"` disabled, zero dev controls.
+- `02-integration-unavailable.png`: amber `"Integración no disponible"` status card and clear Spanish fail-closed explanation, execution disabled.
+- `03-controlled-connected.png`: lime `"Conectado"` status (`"Sesión lista · 5 anuncios disponibles para republicar."`), primary `#B9FA58` CTA enabled.
+- `04-executing.png`: live progress (`"2 de 5 completados"`, `40%`), smooth `#B9FA58` bar, active listing title & operation, `"Cancelar"` button.
+- `05-completed.png`: `"Republicación completada"`, 2x2 metrics (`5` / `0` / `0` / `0`), `"Volver al inicio"`.
+- `06-partial-failure-manual-review.png`: `"Revisión manual requerida"`, 2x2 metrics (`2` completed / `1` failed / `2` manual review / `0` unprocessed), `"Volver al inicio"`.
+
+All 6 images passed visual inspection: zero clipped text, zero overflow, crisp `#101110` / `#B9FA58` contrast, accurate state representation, and consistent Spanish copy.
+
+5. VALIDATION RESULTS (ALL PASS)
+--------------------------------
+- `pnpm typecheck`: PASS (`tsc --noEmit`)
+- `pnpm lint`: PASS (`eslint src forge.config.ts`)
+- `pnpm test`: PASS (6 test files / 32 tests — includes 5 new `workflow_isolation.test.ts` tests)
+- `pnpm build`: PASS (renderer, main `main.js`, preload `preload.cjs`)
+- `env -u ELECTRON_RUN_AS_NODE xvfb-run -a pnpm test:e2e`: PASS (6/6 real Electron E2E tests in 7.1s: production mode + IPC isolation + `460x540` overflow check, full 5-listing Chromium batch, ambiguous publish manual review, mid-execution cancel + concurrent/connection-change locks, startup interruption recovery, missing browser error handling)
+- `pnpm test:automation`: PASS (9 blocks / 18 real Chromium scenarios in 7.7s; `BATCH_PERF startupMs=82 totalDurationMs=1772 peakRssMiB=212.45 completed=5/5`)
+- Stable Windows v0.1.1 ZIP SHA-256 re-verified: `00f2bf9fc59d29fcb7bafa98a55ca7419277ab5c26ca235daf470b887397d27c`
+
+6. INDEPENDENT READINESS VERDICTS
+---------------------------------
+1. Minimal one-click interface: READY (verified on Linux/WSL; native Windows pending)
+2. Controlled browser automation engine: READY (5/5 local loopback fixture verified)
+3. Packaged runtime (`playwright-core` + Electron Fuses): READY on Linux x64 (`app.asar` + binary verified); native Windows packaging/execution PENDING
+4. Native Windows acceptance (Phase 1.6): PENDING (previous v0.1.1 dashboard was 9/9 PASS; Phase 1.6 minimal UI has not yet been tested on native Windows)
+5. Git checkpoint (`feat/desktop-mvp`): PENDING COMMIT/PUSH (to be appended below after push without creating a second commit)
+6. Real Wallapop free-account integration: BLOCKED (no authorized free-account integration exists; production builds remain strictly fail-closed)
+
+7. POST-PUSH CHECKPOINT VERIFICATION
+------------------------------------
+(Appended after push — intentionally left uncommitted per Phase 1.6 instructions.)

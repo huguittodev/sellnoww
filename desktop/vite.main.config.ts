@@ -16,7 +16,7 @@ export default defineConfig({
       fileName: () => 'main.js',
     },
     rollupOptions: {
-      external: ['electron', /^node:/],
+      external: ['electron', 'playwright-core', /^node:/],
     },
     sourcemap: true,
     minify: false,

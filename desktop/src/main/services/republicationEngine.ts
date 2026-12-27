@@ -29,8 +29,11 @@ const REQUIRED_EXECUTION_CAPS: MarketplaceCapabilityKey[] = [
   'verifyPublication',
 ];
 
+export type RepublicationSequence = 'publish_then_delete' | 'delete_then_publish';
+
 export interface ExecuteRepublicationOptions {
   idempotencyKey?: string;
+  sequence?: RepublicationSequence;
 }
 
 function assertTransition(from: RepublicationState, to: RepublicationState): void {
@@ -362,28 +365,43 @@ export class RepublicationEngine {
         snapshot,
       });
 
-      // 6. Publish replacement listing (no blind retries on ambiguous result!)
+      // 6. Execute publication/deletion according to verified sequence
+      const sequence: RepublicationSequence = options.sequence ?? 'publish_then_delete';
       run = await this.transition(run, 'processing', {
         detail: provider.isSimulated
-          ? 'Publicando en entorno simulado local.'
-          : 'Enviando publicación al proveedor autorizado.',
+          ? `Procesando en entorno simulado local (${sequence}).`
+          : `Procesando con proveedor autorizado (${sequence}).`,
       });
+
+      if (sequence === 'delete_then_publish' && snapshot.marketplaceListingId) {
+        const preDel = await provider.deleteListing(snapshot.marketplaceListingId);
+        if (!preDel.ok) {
+          run = await this.transition(run, 'failed', {
+            detail: preDel.message,
+            errorCode: preDel.code,
+            errorMessage: preDel.message,
+            finished: true,
+          });
+          return { ok: false, run, code: preDel.code, message: preDel.message };
+        }
+      }
 
       const pubRes = await provider.publishListing(snapshot, idempotencyKey);
       if (!pubRes.ok) {
-        if (pubRes.ambiguous) {
+        // After deleting original in delete_then_publish, ANY publish failure requires manual review
+        if (pubRes.ambiguous || (sequence === 'delete_then_publish' && snapshot.marketplaceListingId)) {
+          const code = pubRes.ambiguous ? 'AMBIGUOUS_PUBLISH_RESULT' : pubRes.code;
+          const msg =
+            sequence === 'delete_then_publish' && snapshot.marketplaceListingId
+              ? `El anuncio original (${snapshot.marketplaceListingId}) fue eliminado en el fixture, pero falló la recreación. Instantánea preservada para revisión manual: ${pubRes.message}`
+              : pubRes.message;
           run = await this.transition(run, 'manual_review_required', {
-            detail: pubRes.message,
-            errorCode: 'AMBIGUOUS_PUBLISH_RESULT',
-            errorMessage: pubRes.message,
+            detail: msg,
+            errorCode: code,
+            errorMessage: msg,
             finished: true,
           });
-          return {
-            ok: false,
-            run,
-            code: 'AMBIGUOUS_PUBLISH_RESULT',
-            message: pubRes.message,
-          };
+          return { ok: false, run, code, message: msg };
         }
         run = await this.transition(run, 'failed', {
           detail: pubRes.message,
@@ -396,7 +414,7 @@ export class RepublicationEngine {
 
       const newRemoteId = pubRes.data.marketplaceListingId;
 
-      // 7. Verify published listing BEFORE deleting original or marking completed
+      // 7. Verify published listing BEFORE marking completed (and before deleting in publish_then_delete)
       run = await this.transition(run, 'verifying', {
         detail: `Verificando publicación ${newRemoteId}.`,
         newMarketplaceListingId: newRemoteId,
@@ -416,8 +434,8 @@ export class RepublicationEngine {
         return { ok: false, run, code: 'VERIFICATION_FAILED', message: msg };
       }
 
-      // 8. Delete previous remote listing ONLY after verified replacement exists
-      if (snapshot.marketplaceListingId) {
+      // 8. Delete previous remote listing ONLY after verified replacement exists (publish_then_delete)
+      if (sequence === 'publish_then_delete' && snapshot.marketplaceListingId) {
         const delRes = await provider.deleteListing(snapshot.marketplaceListingId);
         if (!delRes.ok) {
           const msg = `La nueva publicación (${newRemoteId}) se verificó, pero falló la eliminación del anuncio anterior (${snapshot.marketplaceListingId}): ${delRes.message}`;

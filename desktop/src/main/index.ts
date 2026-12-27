@@ -1,26 +1,43 @@
-import { existsSync } from 'node:fs';
-import fs from 'node:fs/promises';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { BrowserWindow, app, net, protocol, session } from 'electron';
 import type { StorageRecoveryNotice } from '@shared/types';
 import { registerIpcHandlers } from './ipc/registerHandlers';
-import { SimulatedMarketplaceProvider } from './marketplace/simulatedProvider';
 import { WallapopBlockedProvider } from './marketplace/wallapopBlockedProvider';
 import { isTrustedNavigationUrl, resolveSafeManagedPath } from './security';
-import { BackupService } from './services/backupService';
+import { BatchExecutionService } from './services/batchExecutionService';
 import { HistoryService } from './services/historyService';
 import { ListingService } from './services/listingService';
 import { LocalLogger } from './services/logger';
 import { PhotoService } from './services/photoService';
 import { RepublicationEngine } from './services/republicationEngine';
 import { SettingsService } from './services/settingsService';
+import { WorkflowService } from './services/workflowService';
 import { buildStoragePaths, ensureStorageDirs } from './storage/paths';
 
 declare const MAIN_WINDOW_VITE_DEV_SERVER_URL: string | undefined;
 declare const MAIN_WINDOW_VITE_NAME: string;
 
-const APP_VERSION = app.getVersion() || '0.1.0';
+function resolveAppVersion(): string {
+  if (app.isPackaged) {
+    return app.getVersion() || '0.1.1';
+  }
+  try {
+    const pkgPath = path.resolve(__dirname, '../../package.json');
+    if (existsSync(pkgPath)) {
+      const parsed = JSON.parse(readFileSync(pkgPath, 'utf-8')) as { version?: string };
+      if (typeof parsed.version === 'string' && parsed.version.trim()) {
+        return parsed.version.trim();
+      }
+    }
+  } catch {
+    // Fallback below
+  }
+  return app.getVersion() || '0.1.1';
+}
+
+const APP_VERSION = resolveAppVersion();
 const RESOLVED_DEV_SERVER_URL =
   typeof MAIN_WINDOW_VITE_DEV_SERVER_URL === 'string' && MAIN_WINDOW_VITE_DEV_SERVER_URL
     ? MAIN_WINDOW_VITE_DEV_SERVER_URL
@@ -112,10 +129,10 @@ function createWindow(devOrigin: string | null, logger: LocalLogger): BrowserWin
   }
 
   const win = new BrowserWindow({
-    width: 1220,
-    height: 780,
-    minWidth: 940,
-    minHeight: 620,
+    width: 540,
+    height: 640,
+    minWidth: 460,
+    minHeight: 540,
     show: false,
     backgroundColor: '#101110',
     title: 'Sellnoww',
@@ -158,60 +175,6 @@ function createWindow(devOrigin: string | null, logger: LocalLogger): BrowserWin
   return win;
 }
 
-async function runOptionalSmokeCapture(win: BrowserWindow): Promise<void> {
-  const outDir = process.env.SELLNOWW_SMOKE_SCREENSHOT_DIR;
-  if (!outDir) return;
-
-  await fs.mkdir(outDir, { recursive: true });
-  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-  await new Promise<void>((resolve) => {
-    if (!win.webContents.isLoading()) {
-      resolve();
-      return;
-    }
-    win.webContents.once('did-finish-load', () => resolve());
-  });
-  await wait(800);
-
-  const capture = async (name: string) => {
-    const img = await win.webContents.capturePage();
-    await fs.writeFile(path.join(outDir, `${name}.png`), img.toPNG());
-  };
-
-  await capture('01-inicio');
-
-  const clickNav = async (label: string) => {
-    await win.webContents.executeJavaScript(`
-      (() => {
-        const btn = Array.from(document.querySelectorAll('nav button')).find(b => b.textContent?.trim().startsWith(${JSON.stringify(label)}));
-        if (btn) btn.click();
-      })();
-    `);
-    await wait(350);
-  };
-
-  await clickNav('Anuncios');
-  await capture('02-anuncios');
-  await clickNav('Historial');
-  await capture('03-historial');
-  await clickNav('Ajustes');
-  await capture('04-ajustes');
-
-  // Also capture Assisted Prep modal if at least one selected listing exists
-  await clickNav('Inicio');
-  await win.webContents.executeJavaScript(`
-    (() => {
-      const btn = Array.from(document.querySelectorAll('button')).find(b => b.textContent?.includes('Preparar republicación'));
-      if (btn && !btn.disabled) btn.click();
-    })();
-  `);
-  await wait(350);
-  await capture('05-preparacion-asistida');
-
-  app.quit();
-}
-
 app.on('second-instance', () => {
   if (mainWindow) {
     if (mainWindow.isMinimized()) mainWindow.restore();
@@ -238,16 +201,7 @@ app.whenReady().then(async () => {
   const settingsService = new SettingsService(paths.settingsFile, logger, onRecovery);
   const listingService = new ListingService(paths.listingsFile, photoService, logger, onRecovery);
   const historyService = new HistoryService(paths.historyFile, logger, onRecovery);
-  const backupService = new BackupService({
-    appVersion: APP_VERSION,
-    settingsService,
-    listingService,
-    historyService,
-    photoService,
-    logger,
-  });
   const wallapopProvider = new WallapopBlockedProvider();
-  const simulatedProvider = new SimulatedMarketplaceProvider();
   const republicationEngine = new RepublicationEngine({
     filePath: paths.republicationsFile,
     listingService,
@@ -255,14 +209,30 @@ app.whenReady().then(async () => {
     logger,
     onRecovery,
   });
+  const batchExecutionService = new BatchExecutionService();
 
-  // Ensure initial JSON files exist cleanly and recover any interrupted engine runs
-  await Promise.all([
+  // Ensure initial JSON stores exist cleanly and recover any interrupted engine runs
+  const [, , , recoveredRuns] = await Promise.all([
     settingsService.get(),
     listingService.list(),
     historyService.list(),
     republicationEngine.recoverInterruptedRuns(),
   ]);
+
+  const workflowService = new WorkflowService({
+    isPackaged: app.isPackaged,
+    paths,
+    wallapopProvider,
+    batchExecutionService,
+    logger,
+    interruptedRecoveryCount: recoveredRuns,
+  });
+
+  workflowService.onStateChange((snapshot) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('workflow:stateChanged', snapshot);
+    }
+  });
 
   // Serve strictly validated local managed photos over sellnoww-media://
   protocol.handle('sellnoww-media', async (request) => {
@@ -309,27 +279,20 @@ app.whenReady().then(async () => {
     getMainWindow: () => mainWindow,
     allowedDevOrigin: devOrigin,
     appVersion: APP_VERSION,
+    isPackaged: app.isPackaged,
     paths,
     listingService,
-    photoService,
     historyService,
     settingsService,
-    backupService,
     republicationEngine,
-    wallapopProvider,
-    simulatedProvider,
+    workflowService,
     logger,
-    getRecoveryNotices: () => [...recoveryNotices],
   });
 
   mainWindow = createWindow(devOrigin, logger);
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
-
-  if (process.env.SELLNOWW_SMOKE_SCREENSHOT_DIR) {
-    void runOptionalSmokeCapture(mainWindow);
-  }
 });
 
 app.on('window-all-closed', () => {

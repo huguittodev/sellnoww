@@ -11,7 +11,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/tests/**/*.test.ts'],
-    exclude: ['src/tests/electron.e2e.test.ts'],
+    exclude: ['src/tests/electron.e2e.test.ts', 'src/tests/browser_automation.test.ts'],
     globals: false,
   },
 });
